@@ -5,7 +5,6 @@ import TopBar from "@/components/TopBar";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
-import PurchaseToast from "@/components/PurchaseToast";
 import CartDrawer from "@/components/CartDrawer";
 
 const display = Fraunces({
@@ -60,7 +59,6 @@ export default function RootLayout({ children }) {
           <main>{children}</main>
           <Footer />
           <WhatsAppButton />
-          <PurchaseToast />
           <CartDrawer />
         </CartProvider>
       </body>
