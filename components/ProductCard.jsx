@@ -5,13 +5,13 @@ import { brl, discountPct } from "@/lib/products";
 import { useCart } from "@/lib/cart-context";
 import ProductImage from "@/components/ProductImage";
 
-export default function ProductCard({ product, index }) {
+export default function ProductCard({ product, index, className = "" }) {
   const { add, wishlist, toggleWishlist } = useCart();
   const pct = discountPct(product);
   const loved = wishlist.includes(product.slug);
 
   return (
-    <div className="group flex flex-col">
+    <div className={`group flex flex-col ${className}`}>
       <div className="relative overflow-hidden">
         <Link href={`/produto/${product.slug}`} className="block">
           <div className="aspect-[4/5] overflow-hidden bg-brand-champagne">
@@ -63,36 +63,37 @@ export default function ProductCard({ product, index }) {
         </button>
       </div>
 
-      <div className="pt-4 flex flex-col flex-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <Link href={`/produto/${product.slug}`} className="hover:text-brand-red transition-colors">
-            <h3 className="font-display text-[17px] leading-snug">{product.name}</h3>
-          </Link>
-        </div>
+      <div className="pt-2.5 md:pt-4 flex flex-col flex-1">
+        <Link href={`/produto/${product.slug}`} className="hover:text-brand-red transition-colors">
+          <h3 className="font-display text-[14px] md:text-[17px] leading-snug line-clamp-2 md:line-clamp-none">
+            {product.name}
+          </h3>
+        </Link>
 
         <p className="mt-1 text-[11px] text-brand-ink/45 truncate">
           <span className="text-brand-gold-strong tracking-wider">{"★".repeat(Math.round(product.rating))}</span>
           <span className="ml-1.5">{product.rating.toFixed(1)} ({product.reviews})</span>
         </p>
 
-        <div className="mt-2.5 flex items-baseline gap-2">
+        <div className="mt-1.5 md:mt-2.5 flex items-baseline gap-2 flex-wrap">
           {product.oldPrice && (
-            <span className="text-[13px] text-brand-ink/35 line-through">{brl(product.oldPrice)}</span>
+            <span className="text-[12px] md:text-[13px] text-brand-ink/35 line-through">{brl(product.oldPrice)}</span>
           )}
-          <span className="text-lg font-semibold text-brand-red">{brl(product.price)}</span>
-          <span className="text-[11px] text-brand-ink/45">· 3x sem juros</span>
+          <span className="text-[17px] md:text-lg font-semibold text-brand-red">{brl(product.price)}</span>
+          <span className="hidden md:inline text-[11px] text-brand-ink/45">· 3x sem juros</span>
         </div>
+        <p className="md:hidden text-[10px] text-brand-ink/45">3x de {brl(product.price / 3)} sem juros</p>
 
         {product.stock <= 8 && (
           <p className="mt-1 text-[11px] font-semibold text-brand-red/80">Restam {product.stock} unidades</p>
         )}
 
-        {/* CTA mobile persistente */}
+        {/* CTA mobile persistente — sólido vermelho, comprável */}
         <button
           onClick={() => add(product.slug)}
-          className="md:hidden mt-3 border border-brand-ink text-[10px] font-bold uppercase tracking-micro py-3 active:bg-brand-ink active:text-white transition-colors"
+          className="md:hidden mt-3 bg-brand-red text-white text-[11px] font-bold uppercase tracking-micro py-2.5 rounded-full active:scale-95 transition-transform"
         >
-          Adicionar à sacola
+          Comprar
         </button>
       </div>
     </div>

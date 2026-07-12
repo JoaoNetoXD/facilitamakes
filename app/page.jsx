@@ -1,4 +1,5 @@
 import Hero from "@/components/Hero";
+import CategoryCircles from "@/components/CategoryCircles";
 import BenefitsStrip from "@/components/BenefitsStrip";
 import BestSellers from "@/components/BestSellers";
 import Categories from "@/components/Categories";
@@ -13,6 +14,7 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <CategoryCircles />
       <BenefitsStrip />
       <BestSellers />
       <Categories />
