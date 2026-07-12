@@ -1,154 +1,95 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { getProduct, brl } from "@/lib/products";
+import { LotusIcon } from "@/components/Logo";
 
-function Countdown() {
-  const [left, setLeft] = useState(null);
+// Produtos em destaque no mosaico do hero.
+const TILES = [
+  { slug: "paleta-sombras-golden-hour", tag: "Viral" },
+  { slug: "kit-presente", tag: "Presente" },
+  { slug: "batom-matte-vermelho-poder", tag: "Nº 1" },
+  { slug: "iluminador-glow-dourado", tag: "Novo" },
+];
 
-  useEffect(() => {
-    // Oferta renova à meia-noite — urgência real, diária.
-    function tick() {
-      const now = new Date();
-      const end = new Date(now);
-      end.setHours(23, 59, 59, 999);
-      const diff = end - now;
-      const h = String(Math.floor(diff / 3600000)).padStart(2, "0");
-      const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
-      const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, "0");
-      setLeft(`${h}:${m}:${s}`);
-    }
-    tick();
-    const t = setInterval(tick, 1000);
-    return () => clearInterval(t);
-  }, []);
-
+function Tile({ slug, tag }) {
+  const p = getProduct(slug);
+  if (!p) return null;
   return (
-    <span className="tabular-nums font-semibold text-brand-red">{left ?? "--:--:--"}</span>
+    <Link href={`/produto/${p.slug}`} className="group relative block overflow-hidden rounded-2xl bg-brand-champagne">
+      <div className="aspect-square">
+        <img
+          src={`/images/products/${p.slug}.jpg`}
+          alt={p.name}
+          loading="eager"
+          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+        />
+      </div>
+      <span className="absolute top-2.5 left-2.5 bg-brand-ivory/90 backdrop-blur text-brand-ink text-[9px] font-bold uppercase tracking-micro px-2.5 py-1 rounded-full">
+        {tag}
+      </span>
+      <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-brand-ink/80 via-brand-ink/10 to-transparent">
+        <p className="text-white text-[12px] font-semibold leading-tight line-clamp-1">{p.name}</p>
+        <p className="text-brand-gold-light text-[13px] font-bold">{brl(p.price)}</p>
+      </div>
+    </Link>
   );
 }
 
 export default function Hero() {
   return (
-    <section className="relative overflow-hidden">
-      {/* ===== MOBILE: imagem grande primeiro, texto sobreposto ===== */}
-      <div className="lg:hidden px-4 pt-4 pb-10">
-        <div className="relative rounded-[28px] overflow-hidden animate-fade-up shadow-lift">
-          <div className="aspect-[4/5] bg-brand-champagne">
-            <img
-              src="/images/hero.jpg"
-              alt="Mulher com maquiagem Facilita: batom vermelho e pele iluminada"
-              className="w-full h-full object-cover"
-              loading="eager"
-            />
-          </div>
-          {/* gradiente para leitura do texto */}
-          <div className="absolute inset-0 bg-gradient-to-t from-brand-ink/85 via-brand-ink/10 to-transparent" />
+    <section className="max-w-[1400px] mx-auto px-4 md:px-8 pt-4 md:pt-10 pb-10 md:pb-16">
+      <div className="grid lg:grid-cols-12 gap-4 md:gap-6 items-stretch">
+        {/* Painel promocional da marca */}
+        <div className="lg:col-span-5 relative overflow-hidden rounded-[28px] bg-gradient-to-br from-brand-red via-brand-red to-brand-red-deep text-white p-7 md:p-10 flex flex-col justify-center animate-fade-up">
+          {/* lótus marca d'água */}
+          <LotusIcon className="absolute -right-10 -top-8 w-56 h-40 text-white/[0.07] pointer-events-none" />
 
-          {/* selo de oferta no topo */}
-          <div className="absolute top-4 left-4 bg-brand-red text-white text-[10px] font-bold uppercase tracking-micro px-3.5 py-2 rounded-full">
-            10% OFF no PIX
-          </div>
-
-          {/* conteúdo na base */}
-          <div className="absolute bottom-0 inset-x-0 p-6 text-white text-center">
-            <p className="text-[10px] font-bold uppercase tracking-micro text-brand-gold-light">
-              Nova coleção
-            </p>
-            <h1 className="mt-2 font-display text-[42px] leading-[0.98] tracking-tight">
-              Realce sua beleza.
-              <br />
-              <em className="text-brand-gold-light font-light">Facilite</em> sua rotina.
-            </h1>
-            <div className="mt-4 flex items-center justify-center gap-2 text-[12px] text-white/85">
-              <span className="text-brand-gold-light">★★★★★</span>
-              <span>4,9 · +10.000 clientes</span>
-            </div>
-          </div>
-        </div>
-
-        {/* botões fora da imagem, grandes e fáceis de tocar */}
-        <div className="mt-5 flex flex-col gap-3">
-          <Link href="/#queridinhos" className="btn-primary w-full rounded-full text-center">
-            Comprar agora
-          </Link>
-          <Link
-            href="/#lancamentos"
-            className="w-full text-center border border-brand-ink/20 rounded-full text-[12px] font-bold uppercase tracking-micro py-[15px] hover:border-brand-red hover:text-brand-red transition-colors"
-          >
-            Ver lançamentos
-          </Link>
-        </div>
-      </div>
-
-      {/* ===== DESKTOP: editorial texto-esquerda / imagem-direita ===== */}
-      <div className="hidden lg:grid max-w-[1400px] mx-auto px-8 grid-cols-12 gap-0 items-center py-24">
-        <div className="col-span-6 xl:col-span-5 relative z-10 animate-fade-up">
-          <p className="label text-brand-ink/60">Nova coleção · Julho 2026</p>
-
-          <h1 className="mt-7 font-display text-7xl xl:text-[84px] leading-[0.95] tracking-tight text-balance">
-            Realce sua
+          <p className="text-[10px] font-bold uppercase tracking-micro text-brand-gold-light">
+            Nova coleção · Julho 2026
+          </p>
+          <h1 className="mt-4 font-display text-[40px] md:text-[52px] xl:text-6xl leading-[0.98] tracking-tight">
+            Tudo de beleza,
             <br />
-            beleza.
-            <br />
-            <em className="text-brand-red font-light">Facilite</em>{" "}
-            <span className="font-light">sua rotina.</span>
+            <em className="text-brand-gold-light font-light">num só lugar.</em>
           </h1>
-
-          <p className="mt-7 text-brand-ink/65 text-lg max-w-md leading-relaxed">
-            Maquiagens e acessórios escolhidos a dedo para mulheres que querem se
-            sentir incríveis todos os dias — sem pesar no bolso.
+          <p className="mt-4 text-white/75 text-[15px] leading-relaxed max-w-sm">
+            Maquiagens e acessórios escolhidos a dedo, com preço que cabe no bolso
+            e entrega para todo o Brasil.
           </p>
 
-          <div className="mt-9 flex gap-4 items-center">
-            <Link href="/#queridinhos" className="btn-primary">
+          <div className="mt-7">
+            <Link
+              href="/#queridinhos"
+              className="inline-block bg-brand-gold-strong text-brand-ink text-[12px] font-bold uppercase tracking-micro px-9 py-[16px] rounded-full hover:bg-brand-gold-light transition-colors"
+            >
               Comprar agora
-            </Link>
-            <Link href="/#lancamentos" className="btn-ghost">
-              Ver lançamentos
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-              </svg>
             </Link>
           </div>
 
-          <div className="mt-10 flex items-center gap-6 text-[13px] text-brand-ink/55">
-            <span>
-              <strong className="text-brand-ink font-semibold">4,9</strong>
-              <span className="text-brand-gold-strong ml-1">★★★★★</span>
-              <span className="ml-2">+10.000 clientes</span>
-            </span>
-            <span className="w-px h-4 bg-brand-ink/15" />
-            <span>
-              Oferta do dia termina em <Countdown />
-            </span>
+          {/* selos de oferta */}
+          <div className="mt-6 flex flex-wrap gap-2">
+            {["10% OFF no PIX", "Frete grátis R$199+", "Até 12x"].map((chip) => (
+              <span
+                key={chip}
+                className="text-[11px] font-semibold bg-white/12 border border-white/15 rounded-full px-3.5 py-1.5"
+              >
+                {chip}
+              </span>
+            ))}
+          </div>
+
+          <div className="mt-6 flex items-center gap-2 text-[12px] text-white/80">
+            <span className="text-brand-gold-light tracking-wider">★★★★★</span>
+            <span>4,9 · +10.000 clientes felizes</span>
           </div>
         </div>
 
-        <div className="col-span-6 xl:col-span-7 pl-14 animate-fade-up" style={{ animationDelay: "0.12s" }}>
-          <div className="relative">
-            <div className="absolute -inset-4 border border-brand-gold/60 translate-x-6 translate-y-6 pointer-events-none" />
-            <div className="relative aspect-[3/2] overflow-hidden bg-brand-champagne">
-              <img
-                src="/images/hero.jpg"
-                alt="Mulher com maquiagem Facilita: batom vermelho e pele iluminada"
-                className="absolute inset-0 w-full h-full object-cover"
-                loading="eager"
-              />
-            </div>
-            <div className="absolute -bottom-10 -left-10 w-28 h-28">
-              <svg viewBox="0 0 100 100" className="w-full h-full animate-[spin_14s_linear_infinite]">
-                <defs>
-                  <path id="circlePath" d="M 50,50 m -37,0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0" />
-                </defs>
-                <circle cx="50" cy="50" r="49" className="fill-brand-red" />
-                <text className="fill-white" style={{ fontSize: "10.5px", letterSpacing: "2.5px", fontWeight: 600 }}>
-                  <textPath href="#circlePath">10% OFF NO PIX · FRETE GRÁTIS R$199+ ·</textPath>
-                </text>
-                <circle cx="50" cy="50" r="3" className="fill-brand-gold-light" />
-              </svg>
-            </div>
-          </div>
+        {/* Mosaico de produtos clicáveis */}
+        <div className="lg:col-span-7 grid grid-cols-2 gap-3 md:gap-4 animate-fade-up" style={{ animationDelay: "0.1s" }}>
+          {TILES.map((t) => (
+            <Tile key={t.slug} {...t} />
+          ))}
         </div>
       </div>
     </section>
