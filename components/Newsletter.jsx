@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LotusIcon } from "@/components/Logo";
+import BrandMark from "@/components/BrandMark";
 
 export default function Newsletter() {
   const [sent, setSent] = useState(false);
@@ -17,12 +17,15 @@ export default function Newsletter() {
 
   return (
     <section id="contato" className="relative overflow-hidden bg-brand-red-deep text-white">
-      {/* lótus gigante como marca d'água */}
-      <LotusIcon className="absolute -right-16 -top-10 w-[420px] h-[280px] text-white/5 pointer-events-none" />
+      {/* símbolo oficial gigante como marca d'água */}
+      <BrandMark className="absolute -right-24 -top-20 w-[480px] h-auto text-white/[0.05] rotate-12 pointer-events-none" />
 
       <div className="relative max-w-[1400px] mx-auto px-4 md:px-8 py-16 md:py-24 grid lg:grid-cols-2 gap-10 items-center">
         <div>
-          <p className="label text-brand-gold-light">Clube Facilita</p>
+          <p className="label text-brand-gold-light flex items-center gap-2.5">
+            <BrandMark className="w-7 h-auto shrink-0" />
+            Clube Facilita
+          </p>
           <h2 className="mt-4 font-display text-4xl md:text-6xl tracking-tight leading-[1.02]">
             Ganhe <em className="text-brand-gold-light font-light">10% OFF</em>
             <br />

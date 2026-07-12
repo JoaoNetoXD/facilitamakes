@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PRODUCTS } from "@/lib/products";
 import ProductCard from "@/components/ProductCard";
+import BrandMark from "@/components/BrandMark";
 
 export default function BestSellers() {
   // Ordena por mais vendidos (com badge primeiro). Mobile mostra todos; desktop, 8.
@@ -10,7 +11,10 @@ export default function BestSellers() {
     <section id="queridinhos" className="max-w-[1400px] mx-auto px-4 md:px-8 py-10 md:py-24">
       <div className="flex items-end justify-between gap-6 mb-6 md:mb-14">
         <div>
-          <p className="label text-brand-ink/60">Provados e aprovados</p>
+          <p className="label text-brand-ink/60 flex items-center gap-2.5">
+            <BrandMark className="w-7 h-auto shrink-0 text-brand-gold-strong" />
+            Provados e aprovados
+          </p>
           <h2 className="mt-3 md:mt-4 font-display text-3xl md:text-5xl tracking-tight">
             Os queridinhos <em className="text-brand-red font-light">das clientes</em>
           </h2>

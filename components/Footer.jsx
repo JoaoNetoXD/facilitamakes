@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
+import BrandMark from "@/components/BrandMark";
 
 export default function Footer() {
   return (
@@ -7,6 +8,7 @@ export default function Footer() {
       {/* frase editorial */}
       <div className="border-b border-white/10">
         <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-12 md:py-16 text-center">
+          <BrandMark className="w-12 h-auto mx-auto mb-5 text-brand-gold-light" />
           <p className="font-display text-3xl md:text-5xl tracking-tight text-white/90">
             Beleza que <em className="text-brand-gold-light font-light">facilita</em> a sua rotina.
           </p>

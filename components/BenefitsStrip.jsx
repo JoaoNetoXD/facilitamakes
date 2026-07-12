@@ -61,17 +61,22 @@ export default function BenefitsStrip() {
         ))}
       </div>
 
-      {/* Desktop: grade editorial com filetes */}
-      <div className="hidden md:grid max-w-[1400px] mx-auto px-8 grid-cols-4">
+      {/* Desktop/tablet: grade editorial — 2 colunas no md, 4 no xl, largura contida para proporção */}
+      <div className="hidden md:grid max-w-2xl xl:max-w-[1200px] mx-auto px-8 py-2 grid-cols-2 xl:grid-cols-4">
         {BENEFITS.map((b, i) => (
           <div
             key={b.title}
-            className={`flex items-center gap-4 py-6 px-6 ${i > 0 ? "border-l hairline" : ""}`}
+            className={`flex items-center justify-center gap-4 py-5 px-6 ${
+              i % 2 === 1 ? "border-l hairline" : ""
+            } ${i > 1 ? "border-t hairline xl:border-t-0" : ""} ${
+              i > 0 ? "xl:border-l xl:hairline" : ""
+            }`}
           >
             <span className="text-brand-gold-strong shrink-0">{b.icon}</span>
-            <div>
-              <p className="text-[12px] font-bold uppercase tracking-wider">{b.title}</p>
-              <p className="text-[12px] text-brand-ink/50 mt-0.5">{b.sub}</p>
+            {/* largura fixa: ícones e textos alinham na mesma coluna em todas as células */}
+            <div className="w-44">
+              <p className="text-[12px] font-bold uppercase tracking-wider whitespace-nowrap">{b.title}</p>
+              <p className="text-[12px] text-brand-ink/50 mt-0.5 whitespace-nowrap">{b.sub}</p>
             </div>
           </div>
         ))}

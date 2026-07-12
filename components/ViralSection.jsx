@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BrandMark from "@/components/BrandMark";
 
 const UGC = [
   { image: "/images/ugc-1.jpg", label: "GRWM com a Golden Hour", views: "312 mil", handle: "@duda.makes", slug: "paleta-sombras-golden-hour" },
@@ -13,7 +14,10 @@ export default function ViralSection() {
         <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
           {/* texto à esquerda */}
           <div className="lg:col-span-4">
-            <p className="label text-brand-gold-light">Visto no seu feed</p>
+            <p className="label text-brand-gold-light flex items-center gap-2.5">
+              <BrandMark className="w-7 h-auto shrink-0" />
+              Visto no seu feed
+            </p>
             <h2 className="mt-4 font-display text-4xl md:text-5xl tracking-tight leading-[1.05]">
               Todo mundo <em className="text-brand-gold-light font-light">está usando</em>
             </h2>

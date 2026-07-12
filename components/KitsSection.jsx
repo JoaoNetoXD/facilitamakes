@@ -4,6 +4,7 @@ import Link from "next/link";
 import { KITS, brl, discountPct } from "@/lib/products";
 import { useCart } from "@/lib/cart-context";
 import ProductImage from "@/components/ProductImage";
+import BrandMark from "@/components/BrandMark";
 
 export default function KitsSection() {
   const { add } = useCart();
@@ -12,7 +13,10 @@ export default function KitsSection() {
   return (
     <section id="lancamentos" className="max-w-[1400px] mx-auto px-4 md:px-8 py-16 md:py-24">
       <div className="max-w-xl mb-12 md:mb-16">
-        <p className="label text-brand-ink/60">Comprar junto = economizar</p>
+        <p className="label text-brand-ink/60 flex items-center gap-2.5">
+          <BrandMark className="w-7 h-auto shrink-0 text-brand-gold-strong" />
+          Comprar junto = economizar
+        </p>
         <h2 className="mt-4 font-display text-4xl md:text-5xl tracking-tight">
           Kits <em className="text-brand-red font-light">inteligentes</em>
         </h2>

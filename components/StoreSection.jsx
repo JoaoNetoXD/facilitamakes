@@ -1,27 +1,33 @@
+import BrandMark from "@/components/BrandMark";
+
 const MAPS_URL =
   "https://www.google.com/maps/search/?api=1&query=Rua+Angelo+Acelino+435+Centro+Sao+Raimundo+Nonato+PI";
 
 export default function StoreSection() {
   return (
     <section className="bg-brand-ink text-white overflow-hidden">
-      <div className="max-w-[1400px] mx-auto grid lg:grid-cols-2">
-        {/* Foto da loja */}
-        <div className="relative min-h-[320px] lg:min-h-[560px]">
+      <div className="grid lg:grid-cols-2 items-center">
+        {/* Fachada inteira, sangrando até a borda esquerda da tela */}
+        <div className="relative">
           <img
-            src="/images/loja.jpg"
-            alt="Interior da loja Facilita Makes & Acessórios"
+            src="/images/fachada.jpg"
+            alt="Fachada da loja Facilita Makes & Acessórios"
             loading="lazy"
-            className="absolute inset-0 w-full h-full object-cover"
+            className="block w-full h-auto"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent to-brand-ink/30 hidden lg:block" />
-          <span className="absolute top-5 left-5 bg-brand-gold-strong text-brand-ink text-[10px] font-bold uppercase tracking-micro px-4 py-2">
+          {/* moldura dourada interna — acabamento editorial */}
+          <div className="pointer-events-none absolute inset-3 md:inset-5 border border-brand-gold/50" />
+          <span className="absolute top-6 left-6 md:top-9 md:left-9 bg-brand-gold-strong text-brand-ink text-[10px] font-bold uppercase tracking-micro px-4 py-2">
             Loja física
           </span>
         </div>
 
         {/* Conteúdo */}
-        <div className="px-6 md:px-14 py-14 lg:py-20 flex flex-col justify-center">
-          <p className="label text-brand-gold-light">De porta aberta para você</p>
+        <div className="px-6 md:px-14 xl:px-24 py-14 lg:py-20 flex flex-col justify-center">
+          <p className="label text-brand-gold-light flex items-center gap-2.5">
+            <BrandMark className="w-7 h-auto shrink-0" />
+            De porta aberta para você
+          </p>
           <h2 className="mt-4 font-display text-4xl md:text-5xl tracking-tight leading-[1.05]">
             Da nossa loja
             <br />

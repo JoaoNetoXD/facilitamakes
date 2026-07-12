@@ -14,8 +14,8 @@ const CIRCLES = [
 
 export default function CategoryCircles() {
   return (
-    <nav className="lg:hidden -mt-2 pb-2" aria-label="Categorias">
-      <div className="flex gap-4 overflow-x-auto no-scrollbar px-4">
+    <nav className="lg:hidden pt-5 pb-2" aria-label="Categorias">
+      <div className="flex gap-4 overflow-x-auto no-scrollbar px-4 md:justify-center">
         {CIRCLES.map((c) => (
           <Link
             key={c.slug}
