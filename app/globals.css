@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* tema claro (padrão) */
+    --c-ivory: 253 251 247;
+    --c-champagne: 246 239 228;
+  }
+  html[data-theme="beige"] {
+    --c-ivory: 243 234 220;
+    --c-champagne: 235 222 201;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-brand-ivory text-brand-ink antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+    overflow-x: clip;
+  }
+  ::selection {
+    @apply bg-brand-red text-white;
+  }
+}
+
+@layer components {
+  /* rótulo editorial: FILETE — TEXTO EM CAPS MICRO */
+  .label {
+    @apply inline-flex items-center gap-3 text-[11px] font-semibold uppercase tracking-micro;
+  }
+  .label::before {
+    content: "";
+    @apply block h-px w-8 bg-brand-gold;
+  }
+
+  .btn-primary {
+    @apply inline-block bg-brand-red text-white text-[12px] font-bold uppercase tracking-micro px-10 py-[18px] transition-all duration-300 hover:bg-brand-ink text-center;
+  }
+  .btn-outline {
+    @apply inline-block border border-brand-ink text-brand-ink text-[12px] font-bold uppercase tracking-micro px-10 py-[17px] transition-all duration-300 hover:bg-brand-ink hover:text-white text-center;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-micro border-b border-brand-ink pb-1 transition-colors hover:text-brand-red hover:border-brand-red;
+  }
+
+  .hairline {
+    @apply border-brand-ink/10;
+  }
+
+  /* link de navegação com sublinhado animado */
+  .nav-link {
+    @apply relative text-[12px] font-semibold uppercase tracking-micro pb-1;
+  }
+  .nav-link::after {
+    content: "";
+    @apply absolute left-0 bottom-0 h-px w-full bg-brand-red origin-right scale-x-0 transition-transform duration-300;
+  }
+  .nav-link:hover::after {
+    @apply origin-left scale-x-100;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+}

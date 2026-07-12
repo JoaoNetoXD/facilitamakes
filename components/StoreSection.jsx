@@ -1,0 +1,84 @@
+// Loja física — troque endereço, horários e link do Maps pelos dados reais.
+const MAPS_URL = "https://maps.google.com/?q=Facilita+Makes+e+Acessorios";
+
+export default function StoreSection() {
+  return (
+    <section className="bg-brand-ink text-white overflow-hidden">
+      <div className="max-w-[1400px] mx-auto grid lg:grid-cols-2">
+        {/* Foto da loja */}
+        <div className="relative min-h-[320px] lg:min-h-[560px]">
+          <img
+            src="/images/loja.jpg"
+            alt="Interior da loja Facilita Makes & Acessórios"
+            loading="lazy"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent to-brand-ink/30 hidden lg:block" />
+          <span className="absolute top-5 left-5 bg-brand-gold-strong text-brand-ink text-[10px] font-bold uppercase tracking-micro px-4 py-2">
+            Loja física
+          </span>
+        </div>
+
+        {/* Conteúdo */}
+        <div className="px-6 md:px-14 py-14 lg:py-20 flex flex-col justify-center">
+          <p className="label text-brand-gold-light">De porta aberta para você</p>
+          <h2 className="mt-4 font-display text-4xl md:text-5xl tracking-tight leading-[1.05]">
+            Da nossa loja
+            <br />
+            para a <em className="text-brand-gold-light font-light">sua rotina</em>
+          </h2>
+          <p className="mt-5 text-white/60 leading-relaxed max-w-md">
+            A Facilita nasceu como loja de bairro — daquelas em que você entra para
+            comprar um batom e sai com a make resolvida e uma amiga nova. Agora, o
+            mesmo carinho chega em todo o Brasil.
+          </p>
+
+          <div className="mt-9 grid sm:grid-cols-2 gap-x-8 gap-y-6 max-w-md">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-micro text-brand-gold-light">Endereço</p>
+              <p className="mt-2 text-[14px] text-white/80 leading-relaxed">
+                Rua das Flores, 123 · Centro
+                <br />
+                Sua Cidade — UF
+              </p>
+            </div>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-micro text-brand-gold-light">Horário</p>
+              <p className="mt-2 text-[14px] text-white/80 leading-relaxed">
+                Seg a Sáb · 9h às 19h
+              </p>
+            </div>
+            <div className="sm:col-span-2 border-t border-white/10 pt-6">
+              <p className="text-[10px] font-bold uppercase tracking-micro text-brand-gold-light">
+                Compre online, retire na loja
+              </p>
+              <p className="mt-2 text-[14px] text-white/80 leading-relaxed">
+                Pediu no site? Retire <strong className="text-white">grátis no mesmo dia</strong> —
+                sem frete, sem espera.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-9 flex flex-col sm:flex-row gap-4">
+            <a
+              href={MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block bg-brand-gold-strong text-brand-ink text-[12px] font-bold uppercase tracking-micro px-10 py-[18px] hover:bg-brand-gold-light transition-colors text-center"
+            >
+              Como chegar
+            </a>
+            <a
+              href="https://wa.me/5500000000000?text=Oi!%20Quero%20retirar%20um%20pedido%20na%20loja"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block border border-white/30 text-white text-[12px] font-bold uppercase tracking-micro px-10 py-[17px] hover:bg-white hover:text-brand-ink transition-all duration-300 text-center"
+            >
+              Falar no WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
