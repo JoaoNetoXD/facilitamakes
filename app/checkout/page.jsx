@@ -110,9 +110,9 @@ export default function CheckoutPage() {
               <div className="border border-brand-gold/40 bg-brand-champagne/50 px-5 py-4 text-[13.5px] leading-relaxed">
                 <p className="font-semibold">Facilita Makes &amp; Acessórios</p>
                 <p className="text-brand-ink/60 mt-1">
-                  Rua das Flores, 123 · Centro · Sua Cidade — UF
+                  Rua Ângelo Acelino, 435 · Centro · São Raimundo Nonato — PI
                   <br />
-                  Seg a Sáb, 9h às 19h · Avisamos por WhatsApp quando estiver pronto.
+                  Seg a Sex, 8h às 18h · Sáb, 8h às 14h · Avisamos por WhatsApp quando estiver pronto.
                 </p>
               </div>
             )}

@@ -1,5 +1,5 @@
-// Loja física — troque endereço, horários e link do Maps pelos dados reais.
-const MAPS_URL = "https://maps.google.com/?q=Facilita+Makes+e+Acessorios";
+const MAPS_URL =
+  "https://www.google.com/maps/search/?api=1&query=Rua+Angelo+Acelino+435+Centro+Sao+Raimundo+Nonato+PI";
 
 export default function StoreSection() {
   return (
@@ -37,15 +37,17 @@ export default function StoreSection() {
             <div>
               <p className="text-[10px] font-bold uppercase tracking-micro text-brand-gold-light">Endereço</p>
               <p className="mt-2 text-[14px] text-white/80 leading-relaxed">
-                Rua das Flores, 123 · Centro
+                Rua Ângelo Acelino, 435 · Centro
                 <br />
-                Sua Cidade — UF
+                São Raimundo Nonato — PI · CEP 64770-000
               </p>
             </div>
             <div>
               <p className="text-[10px] font-bold uppercase tracking-micro text-brand-gold-light">Horário</p>
               <p className="mt-2 text-[14px] text-white/80 leading-relaxed">
-                Seg a Sáb · 9h às 19h
+                Seg a Sex · 8h às 18h
+                <br />
+                Sábado · 8h às 14h
               </p>
             </div>
             <div className="sm:col-span-2 border-t border-white/10 pt-6">
@@ -69,7 +71,7 @@ export default function StoreSection() {
               Como chegar
             </a>
             <a
-              href="https://wa.me/5500000000000?text=Oi!%20Quero%20retirar%20um%20pedido%20na%20loja"
+              href="https://wa.me/5589981079259?text=Oi!%20Quero%20retirar%20um%20pedido%20na%20loja"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-block border border-white/30 text-white text-[12px] font-bold uppercase tracking-micro px-10 py-[17px] hover:bg-white hover:text-brand-ink transition-all duration-300 text-center"

@@ -33,7 +33,7 @@ export default function Footer() {
               </svg>
             </a>
             <a
-              href="https://wa.me/5500000000000"
+              href="https://wa.me/5589981079259"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="WhatsApp"
@@ -72,10 +72,14 @@ export default function Footer() {
         <div className="md:col-span-3">
           <h3 className="text-[10px] font-bold uppercase tracking-micro text-brand-gold-light">Loja &amp; Atendimento</h3>
           <ul className="mt-5 space-y-3 text-[13.5px] text-white/60">
-            <li>Rua das Flores, 123 · Centro · Sua Cidade — UF</li>
-            <li>Loja: Seg a Sáb · 9h às 19h</li>
-            <li>WhatsApp · (00) 00000-0000</li>
-            <li>contato@facilitamakes.com.br</li>
+            <li>Rua Ângelo Acelino, 435 · Centro</li>
+            <li>São Raimundo Nonato — PI · CEP 64770-000</li>
+            <li>Seg a Sex · 8h às 18h | Sáb · 8h às 14h</li>
+            <li>
+              <a href="https://wa.me/5589981079259" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                WhatsApp · (89) 98107-9259
+              </a>
+            </li>
           </ul>
           <div className="mt-7">
             <p className="text-[10px] font-bold uppercase tracking-micro text-white/35 mb-3">Pagamento seguro</p>

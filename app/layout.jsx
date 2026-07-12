@@ -23,7 +23,7 @@ const sans = Manrope({
 export const metadata = {
   title: "Facilita Makes & Acessórios | Maquiagem com preço justo e entrega rápida",
   description:
-    "Maquiagens e acessórios escolhidos para mulheres que querem se sentir incríveis todos os dias. Frete grátis acima de R$199, até 12x no cartão e 10% OFF na primeira compra.",
+    "Maquiagens e acessórios em São Raimundo Nonato - PI e para todo o Brasil. Frete grátis acima de R$199, até 12x no cartão, 10% OFF no PIX e retirada grátis na loja.",
   keywords: [
     "maquiagem",
     "makes",
@@ -33,6 +33,8 @@ export const metadata = {
     "paleta de sombras",
     "kit de maquiagem",
     "loja de maquiagem online",
+    "loja de maquiagem São Raimundo Nonato",
+    "maquiagem Piauí",
   ],
   openGraph: {
     title: "Facilita Makes & Acessórios",

@@ -1,7 +1,7 @@
 export default function WhatsAppButton() {
   return (
     <a
-      href="https://wa.me/5500000000000?text=Oi!%20Vim%20pelo%20site%20da%20Facilita%20Makes%20%F0%9F%92%84"
+      href="https://wa.me/5589981079259?text=Oi!%20Vim%20pelo%20site%20da%20Facilita%20Makes%20%F0%9F%92%84"
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Falar no WhatsApp"
