@@ -44,12 +44,29 @@ const BENEFITS = [
 
 export default function BenefitsStrip() {
   return (
-    <section className="border-y hairline">
-      <div className="max-w-[1400px] mx-auto px-4 md:px-8 grid grid-cols-2 lg:grid-cols-4">
+    <section className="md:border-y md:hairline">
+      {/* Mobile: chips arredondados em rolagem horizontal */}
+      <div className="md:hidden flex gap-3 overflow-x-auto no-scrollbar px-4 py-5">
+        {BENEFITS.map((b) => (
+          <div
+            key={b.title}
+            className="shrink-0 flex items-center gap-2.5 bg-brand-champagne rounded-full pl-3 pr-5 py-2.5"
+          >
+            <span className="text-brand-red shrink-0 scale-90">{b.icon}</span>
+            <div className="whitespace-nowrap">
+              <p className="text-[12px] font-bold leading-tight">{b.title}</p>
+              <p className="text-[11px] text-brand-ink/50 leading-tight">{b.sub}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop: grade editorial com filetes */}
+      <div className="hidden md:grid max-w-[1400px] mx-auto px-8 grid-cols-4">
         {BENEFITS.map((b, i) => (
           <div
             key={b.title}
-            className={`flex items-center gap-4 py-6 px-2 md:px-6 ${i > 0 ? "lg:border-l hairline" : ""} ${i % 2 === 1 ? "border-l hairline lg:border-l" : ""}`}
+            className={`flex items-center gap-4 py-6 px-6 ${i > 0 ? "border-l hairline" : ""}`}
           >
             <span className="text-brand-gold-strong shrink-0">{b.icon}</span>
             <div>

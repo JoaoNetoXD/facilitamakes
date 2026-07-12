@@ -27,14 +27,14 @@ export default function InstagramFeed() {
         </a>
       </div>
 
-      <div className="grid grid-cols-3 md:grid-cols-6 gap-px bg-brand-ink/10 border hairline">
+      <div className="grid grid-cols-3 md:grid-cols-6 gap-2 md:gap-px md:bg-brand-ink/10 md:border md:hairline">
         {POSTS.map((src, i) => (
           <a
             key={i}
             href="https://www.instagram.com/facilitamakeseacessorios/"
             target="_blank"
             rel="noopener noreferrer"
-            className="group relative aspect-square overflow-hidden bg-brand-champagne"
+            className="group relative aspect-square overflow-hidden bg-brand-champagne rounded-2xl md:rounded-none"
           >
             <img
               src={src}

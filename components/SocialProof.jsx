@@ -33,9 +33,13 @@ export default function SocialProof() {
           ))}
         </div>
 
-        <div className="mt-12 grid md:grid-cols-3 gap-px bg-brand-ink/10 border hairline">
+        {/* Mobile: carrossel de cards arredondados / Desktop: grade editorial */}
+        <div className="mt-10 flex md:grid md:grid-cols-3 gap-4 md:gap-px md:bg-brand-ink/10 md:border md:hairline overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 md:mx-0 md:px-0">
           {TESTIMONIALS.slice(0, 6).map((t) => (
-            <figure key={t.name} className="bg-brand-ivory p-7 flex flex-col">
+            <figure
+              key={t.name}
+              className="shrink-0 w-[80%] sm:w-[45%] md:w-auto snap-start bg-brand-ivory rounded-3xl md:rounded-none border hairline md:border-0 p-6 md:p-7 flex flex-col shadow-soft md:shadow-none"
+            >
               <span className="font-display text-5xl text-brand-gold-strong leading-none select-none">“</span>
               <blockquote className="mt-2 text-[14.5px] leading-relaxed text-brand-ink/80 flex-1">
                 {t.text}
@@ -45,14 +49,14 @@ export default function SocialProof() {
                 <span className="text-brand-ink/15">{"★".repeat(5 - t.stars)}</span>
               </p>
               <figcaption className="mt-4 pt-4 border-t hairline flex items-center gap-3">
-                <span className="w-9 h-9 rounded-full bg-brand-blush flex items-center justify-center font-display text-sm text-brand-red">
+                <span className="w-9 h-9 rounded-full bg-brand-blush flex items-center justify-center font-display text-sm text-brand-red shrink-0">
                   {initials(t.name)}
                 </span>
-                <span>
-                  <span className="block text-[13px] font-semibold">{t.name} · {t.city.split(",")[1]}</span>
-                  <span className="block text-[11px] text-brand-ink/45">Comprou {t.product}</span>
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-semibold truncate">{t.name} · {t.city.split(",")[1]}</span>
+                  <span className="block text-[11px] text-brand-ink/45 truncate">Comprou {t.product}</span>
                 </span>
-                <span className="ml-auto text-[9px] font-bold uppercase tracking-wider text-green-700">
+                <span className="ml-auto text-[9px] font-bold uppercase tracking-wider text-green-700 shrink-0">
                   ✓ Verificada
                 </span>
               </figcaption>
