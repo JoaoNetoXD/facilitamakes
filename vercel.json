@@ -1,3 +1,14 @@
 {
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "functions": {
+    "app/api/integrations/stock-robot/scheduled/route.js": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "facilita-stock-robot": {
+      "schedule": "*/15 * * * *",
+      "function": "api/integrations/stock-robot/scheduled"
+    }
+  }
 }
