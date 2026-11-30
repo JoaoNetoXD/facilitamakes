@@ -6,14 +6,14 @@ O robô deixa o estoque do site igual ao que existe nas duas lojas: **MATRIZ + F
 - A FILIAL não aparece na API. O robô entra no painel `facilitasrn.hiper.com.br` com um usuário próprio, só para **consultar** a posição de estoque.
 - Cada rodada confere cerca de 150 códigos. A próxima rodada continua de onde a anterior parou e, ao fim da lista, recomeça do início.
 
-## Por que, por enquanto, ele só baixa estoque
-
-O app da Nuvemshop ainda não tem permissão para ler pedidos. Sem essa leitura, o robô não sabe se uma peça já foi vendida no site e ainda não deu baixa no Hiper. Se ele aumentasse o estoque, poderia colocar de volta uma peça já vendida.
-
-Por isso:
+## Reduções e aumentos
 
 - **Reduções** (o site mostra mais do que existe nas lojas): o robô pode gravar, quando estiver em `apply`.
-- **Aumentos** (as lojas têm mais do que o site mostra): aparecem só no relatório. O robô nunca grava aumento.
+- **Aumentos** (as lojas têm mais do que o site mostra): só com `STOCK_ROBOT_INCREASES=on`. Nesse caso o robô lê os pedidos online dos últimos dias e desconta as peças deles: **alvo = MATRIZ + FILIAL − peças em pedidos não cancelados dos últimos `STOCK_ROBOT_ORDER_HOLD_DAYS` dias (padrão 7)**. Assim, uma peça vendida no site que ainda não teve baixa no Hiper não volta para a vitrine. O mesmo desconto vale para as reduções nessa rodada.
+- Se a leitura de pedidos falhar, a rodada não faz nenhum aumento e as reduções seguem como antes (só M+F).
+- Antes de cada aumento o robô relê o produto: se o saldo do site mudou desde o plano (venda no meio), ele pula.
+- Aumento só para produto com um código de barras conferido (lista de 17/11 em `lib/integrations/stock-robot-classes.mjs`) e SKU `HIPER-CAIXA-`. Os demais ficam em "Aumentos bloqueados".
+- Se a loja lança as vendas online no Hiper no mesmo dia, a janela de 7 dias deixa o site um pouco abaixo do físico nesse período (nunca acima). Diminua `STOCK_ROBOT_ORDER_HOLD_DAYS` se isso atrapalhar.
 
 ## O que o João precisa fazer
 
@@ -30,7 +30,7 @@ O agendamento, o webhook e o código já estão prontos. Faltam três coisas, to
      ```
 
      O script lê `nuvemshop/theme-recife-facilita/.nuvem`, põe o token na área de transferência e mostra só quantos caracteres copiou. Cole na Vercel e depois copie qualquer outro texto para limpar a área de transferência.
-3. **Reautorizar o app da Nuvemshop com leitura de pedidos** (`read_orders`). Isso libera, no futuro, os aumentos com segurança.
+3. ~~Reautorizar o app da Nuvemshop com leitura de pedidos~~ (feito em 30/11: token do app JN CRM com pedidos na Vercel).
 
 Depois do redeploy, o robô roda sozinho em `simulate`. Leia os relatórios por 1 a 2 dias (logs da Vercel, linha `[stock-robot]`) antes de dar o OK para `apply`.
 
@@ -42,14 +42,16 @@ O controle é a variável `STOCK_ROBOT_MODE` na Vercel:
 | --- | --- |
 | `off` | Não lê nada e não grava nada. |
 | `simulate` (padrão) | Lê tudo e monta o relatório. Não grava nada no site. |
-| `apply` | Grava **só as reduções**, uma variante por vez. Aumentos continuam só no relatório. |
+| `apply` | Grava as reduções, uma variante por vez. Com `STOCK_ROBOT_INCREASES=on`, grava também os aumentos (descontando pedidos). |
 
 Depois de mudar o valor, faça um novo deploy (ou um redeploy) para a mudança valer.
 
 Ajustes opcionais:
 
 - `STOCK_ROBOT_SLICE_SIZE`: códigos por rodada (padrão 150).
-- `STOCK_ROBOT_MAX_CHANGES`: máximo de reduções gravadas por rodada (padrão 20). As demais ficam para a próxima rodada.
+- `STOCK_ROBOT_MAX_CHANGES`: máximo de mudanças gravadas por rodada (padrão 20). Reduções vêm primeiro; aumentos usam a sobra. As demais ficam para a próxima rodada.
+- `STOCK_ROBOT_INCREASES`: `on` liga os aumentos com desconto de pedidos (padrão desligado). Em `simulate` mostra no relatório o que subiria.
+- `STOCK_ROBOT_ORDER_HOLD_DAYS`: dias de pedidos online descontados (padrão 7).
 - `HIPER_PANEL_URL`: endereço do painel (padrão `https://facilitasrn.hiper.com.br`).
 
 - `HIPER_PANEL_TAKEOVER`: padrão ligado. Se o Hiper disser que o usuário do robô já está conectado (a sessão da rodada anterior), o robô faz o mesmo que o botão "conectar mesmo assim" da tela, uma única vez. Não é nova tentativa de senha. Use `false` para desligar e parar a rodada nesse caso.
@@ -124,12 +126,12 @@ https://<dominio-de-producao>/api/integrations/hiper-webhook
 
 ## Opcional: classes de código de barras
 
-Os aumentos só são liberados no relatório para produtos com **um** código de barras conferido. A lista fica no Redis, na chave `facilita:stock-robot:classes`, no formato `{"<codigo Hiper>": "um_ean" | "sem_ean_comercial" | ...}`. Ela pode ser gerada de `hiper-barras-por-codigo.json`. Sem essa lista, os aumentos aparecem como "código de barras ainda não conferido". As reduções não dependem dela.
+Os aumentos só são liberados para produtos com **um** código de barras conferido. A lista base (372 códigos, painel de 17/11) está em `lib/integrations/stock-robot-classes.mjs`. Com Redis, a chave `facilita:stock-robot:classes` complementa e tem prioridade, no formato `{"<codigo Hiper>": "um_ean" | "sem_ean_comercial" | ...}`. Ela pode ser gerada de `hiper-barras-por-codigo.json`. Sem essa lista, os aumentos aparecem como "código de barras ainda não conferido". As reduções não dependem dela.
 
 ## Testes
 
 ```powershell
-node --test tests/hiper-panel.test.mjs tests/stock-robot.test.mjs tests/hiper-webhook.test.mjs tests/matriz-filial.test.mjs tests/stock-increase.test.mjs
+node --test tests/hiper-panel.test.mjs tests/stock-robot.test.mjs tests/nuvemshop-orders.test.mjs tests/hiper-webhook.test.mjs tests/matriz-filial.test.mjs tests/stock-increase.test.mjs
 ```
 
 Os testes usam dados falsos e não acessam a rede.

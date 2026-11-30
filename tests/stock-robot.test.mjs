@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { HiperPanelReadError, HiperPanelStop } from "../lib/integrations/hiper-panel.mjs";
-import { checkBeforeWrite, clockSlice, compactReport, createMemoryRobotStore, createStatelessRobotStore, formatRobotReport, resolveRobotMode, runStockRobot, selectSlice } from "../lib/integrations/stock-robot.mjs";
+import { checkBeforeWrite, clockSlice, compactReport, createMemoryRobotStore, createStatelessRobotStore, formatRobotReport, reservedByVariant, resolveRobotMode, runStockRobot, selectSlice } from "../lib/integrations/stock-robot.mjs";
 import { protectedStockFingerprint } from "../lib/integrations/stock-reconciliation.mjs";
 
 // Cenário: código -> [site, matriz API, matriz painel, filial painel]. Códigos 9000xx fora das travas de identidade.
@@ -183,4 +183,73 @@ test("dicas do webhook releem só os códigos pedidos, resolvendo ids, e ignoram
   assert.deepEqual(f.reads, ["900006", "900001"]);
   assert.deepEqual(f.puts.map((p) => p.payload.stock), [0, 5]);
   assert.equal(store.state.cursor, "900002");
+});
+
+// Aumentos com pedidos: 900002 tem 1 peça em pedido aberto, 900003 tem 2; cancelado e pedido velho não contam.
+function ordersFixture(now = Date.now()) {
+  return [
+    { id: 1, status: "open", created_at: new Date(now - 3600000).toISOString(), products: [{ variant_id: 9000020, quantity: 1 }, { variant_id: 9000030, quantity: 2 }] },
+    { id: 2, status: "cancelled", created_at: new Date(now).toISOString(), products: [{ variant_id: 9000020, quantity: 5 }] },
+    { id: 3, status: "closed", created_at: new Date(now - 10 * 86400000).toISOString(), products: [{ variant_id: 9000020, quantity: 7 }] },
+  ];
+}
+const classesAumento = { 900002: "um_ean", 900003: "um_ean" };
+
+test("reservedByVariant soma só pedidos não cancelados da janela e recusa item ilegível", () => {
+  const now = Date.now();
+  assert.deepEqual([...reservedByVariant(ordersFixture(now), now - 7 * 86400000)], [[9000020, 1], [9000030, 2]]);
+  assert.throws(() => reservedByVariant([{ id: 9, status: "open", created_at: new Date(now).toISOString(), products: [{ variant_id: 1, quantity: "x" }] }], 0));
+  assert.throws(() => reservedByVariant([{ id: 9, status: "open", created_at: "ontem", products: [] }], 0));
+});
+
+test("com aumentos ligados, alvo = M+F − peças em pedidos; simulate não grava", async () => {
+  const f = fixtures();
+  f.nuvemshop.listRecentOrders = async () => ordersFixture();
+  const report = await runStockRobot({ mode: "simulate", ...f, increases: true, store: createMemoryRobotStore({ classes: classesAumento }) });
+  assert.equal(f.puts.length, 0);
+  assert.deepEqual(report.orders, { ok: true, pedidos: 3, pecas: 3, dias: 7 });
+  assert.deepEqual(report.writes.map(({ kind, sku, site, target, status }) => [kind, sku, site, target, status]), [
+    ["baixar", "HIPER-CAIXA-900001", 10, 5, "simulado"],
+    ["baixar", "HIPER-CAIXA-900003", 5, 3, "simulado"],
+    ["baixar", "HIPER-CAIXA-900004", 8, 1, "simulado"],
+    ["baixar", "HIPER-CAIXA-900006", 7, 0, "simulado"],
+    ["subir", "HIPER-CAIXA-900002", 1, 4, "simulado"],
+  ]);
+  assert.match(formatRobotReport(report), /HIPER-CAIXA-900002: subiria de 1 para 4 \(matriz 2 \+ filial 3 − 1 em pedidos\)/);
+  assert.match(compactReport(report), /"subir":\["HIPER-CAIXA-900002:1>4"\]/);
+});
+
+test("apply grava o aumento e pula se o saldo online mudou desde o plano", async () => {
+  const f = fixtures();
+  f.nuvemshop.listRecentOrders = async () => ordersFixture();
+  await runStockRobot({ mode: "apply", ...f, increases: true, store: createMemoryRobotStore({ classes: classesAumento }) });
+  assert.deepEqual(f.puts.find((p) => p.productId === 900002), { productId: 900002, variantId: 9000020, payload: { stock: 4 } });
+
+  const g = fixtures();
+  g.nuvemshop.listRecentOrders = async () => ordersFixture();
+  const request = g.nuvemshop.request;
+  g.nuvemshop.request = async (path) => {
+    const res = await request(path);
+    if (path === "/products/900002") res.body.variants[0].stock = 0; // venda entre o plano e o PUT
+    return res;
+  };
+  const report = await runStockRobot({ mode: "apply", ...g, increases: true, store: createMemoryRobotStore({ classes: classesAumento }) });
+  assert.equal(g.puts.some((p) => p.productId === 900002), false);
+  assert.deepEqual(report.writes.find((w) => w.sku === "HIPER-CAIXA-900002").reason, "saldo_online_mudou");
+});
+
+test("pedidos ilegíveis: nenhum aumento e reduções como antes", async () => {
+  const f = fixtures();
+  f.nuvemshop.listRecentOrders = async () => { throw Object.assign(new Error("negado"), { status: 403 }); };
+  const report = await runStockRobot({ mode: "apply", ...f, increases: true, store: createMemoryRobotStore({ classes: classesAumento }) });
+  assert.deepEqual(report.orders, { ok: false, erro: "HTTP 403" });
+  assert.deepEqual(f.puts.map((p) => [p.productId, p.payload.stock]), [[900001, 5], [900004, 1], [900006, 0]]);
+});
+
+test("aumentos desligados não leem pedidos", async () => {
+  const f = fixtures();
+  f.nuvemshop.listRecentOrders = async () => { throw new Error("não devia ler"); };
+  const report = await runStockRobot({ mode: "simulate", ...f, store: createMemoryRobotStore({ classes: classesAumento }) });
+  assert.equal(report.orders, null);
+  assert.equal(report.writes.some((w) => w.kind === "subir"), false);
 });
