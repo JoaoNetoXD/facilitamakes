@@ -99,13 +99,24 @@ test("teto por rodada adia o resto e o cursor para antes do primeiro adiado", as
   assert.equal(store.state.cursor, "900005");
 });
 
-test("apply sem has_multicd=false não grava nem anda o cursor", async () => {
-  const f = fixtures({ hasMulticd: null });
+test("apply com has_multicd=true não grava nem anda o cursor", async () => {
+  const f = fixtures({ hasMulticd: true });
   const store = createMemoryRobotStore({ cursor: "900000" });
   const report = await runStockRobot({ mode: "apply", ...f, store });
-  assert.equal(report.stopped.code, "estoque_simples_nao_confirmado");
+  assert.equal(report.stopped.code, "loja_multi_cd");
   assert.equal(f.puts.length, 0);
   assert.equal(store.state.cursor, "900000");
+  assert.equal(JSON.parse(compactReport(report)).multicd, true);
+});
+
+test("apply sem o campo has_multicd grava, com a trava por variante", async () => {
+  const f = fixtures({ hasMulticd: null });
+  f.rawProducts.find((p) => p.id === 900004).variants[0].inventory_levels = [{}, {}];
+  const report = await runStockRobot({ mode: "apply", ...f, store: createMemoryRobotStore() });
+  assert.equal(report.stopped, null);
+  assert.deepEqual(f.puts.map((p) => p.productId), [900001, 900006]);
+  assert.equal(report.writes.find((w) => w.sku === "HIPER-CAIXA-900004").reason, "varios_locais");
+  assert.equal(JSON.parse(compactReport(report)).multicd, null);
 });
 
 test("painel pedindo login para a rodada inteira, sem escrita, cursor parado e sessão descartada", async () => {

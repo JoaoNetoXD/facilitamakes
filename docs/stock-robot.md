@@ -82,7 +82,7 @@ Ele para a rodada inteira, não grava nada e não avança a fila quando:
 - o painel pede 2FA, ou diz que o usuário já está conectado mesmo depois de retomar a sessão uma vez;
 - o painel devolve a tela de login no lugar dos dados (sessão expirada);
 - o painel ou a Nuvemshop pedem para esperar (erro 429);
-- a loja não confirma o estoque simples (`has_multicd=false`) e o modo é `apply`;
+- a loja declara multi-CD (`has_multicd=true`) e o modo é `apply` (campo ausente não para: cada variante com mais de um local é pulada como `varios_locais`);
 - uma gravação no site falha.
 
 O motivo aparece no relatório. O robô nunca clica em "Sair" no painel.
