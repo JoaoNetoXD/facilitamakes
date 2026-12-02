@@ -38,7 +38,17 @@ export function dryRun({ nuvemSnapshot, hiperSnapshot, capture, extraClasses = {
   }
   const linkedCodes = new Set(linkedBySku.values());
   const slice = capture.map(({ codigo }) => codigo).filter((codigo) => linkedCodes.has(codigo));
-  const readings = Object.fromEntries(capture.map(({ codigo, matriz, filial, produtoId }) => [codigo, { matriz, filial, produtoId, at }]));
+  const hiperCodes = new Set(hiperSnapshot.products.map(({ codigo }) => String(codigo)));
+  const leiturasDescartadas = { saldoNegativo: [], guidDiferente: [], foraDaApi: [] };
+  const readings = {};
+  for (const { codigo, matriz, filial, produtoId } of capture) {
+    const source = hiperById.get(produtoId);
+    if (matriz < 0 || filial < 0) leiturasDescartadas.saldoNegativo.push(codigo);
+    else if (!hiperCodes.has(codigo)) leiturasDescartadas.foraDaApi.push(codigo);
+    else if (!source || source.removido || String(source.codigo) !== codigo) leiturasDescartadas.guidDiferente.push(codigo);
+    else if (!Number.isSafeInteger(matriz + filial)) (leiturasDescartadas.saldoInvalido ??= []).push(codigo);
+    else readings[codigo] = { matriz, filial, produtoId, at };
+  }
   const input = { plan, hiperById, readings, slice, maxChanges: Infinity, now, reserved: new Map(), increases: true };
   const antes = summarize(planRound({ ...input, classes: BARCODE_CLASSES }));
   const classes = { ...BARCODE_CLASSES, ...extraClasses };
@@ -47,7 +57,8 @@ export function dryRun({ nuvemSnapshot, hiperSnapshot, capture, extraClasses = {
   return {
     summary: {
       referencia: at,
-      leituras: "Todas as leituras do painel são tratadas como frescas na data de referência (a mais recente da captura).",
+      leituras: "As leituras aceitas são tratadas como frescas na data de referência (a mais recente da captura).",
+      leiturasDescartadas,
       pedidosOnline: "Pedidos online não considerados na simulação.",
       antes,
       depois,

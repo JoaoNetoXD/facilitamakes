@@ -1,13 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { classifyBarcodes, parseCaptureLine } from "../lib/integrations/barcode-class.mjs";
+import { formatCsv } from "../scripts/hiper-nuvemshop/barcode-classes.mjs";
 
 const codigo = "900001";
 const classify = (codes, fields = {}) => classifyBarcodes({ codigo, codes, ...fields });
 
-test("deduplica o EAN da NIVEA, descarta o próprio código e ignora entradas não numéricas", () => {
-  assert.deepEqual(classify([" 0000042389248 ", "42389248", "000900001", "4238-9248", " "]), {
+test("deduplica o EAN da NIVEA, descarta o próprio código e ignora entradas vazias", () => {
+  assert.deepEqual(classify([" 0000042389248 ", "42389248", "000900001", " "]), {
     classe: "um_ean", motivo: "ok", eans: ["42389248"], duns: [], internos: [], invalidos: [],
+  });
+});
+
+test("preserva códigos alfanuméricos em inválidos", () => {
+  assert.deepEqual(classify([" ABC-12 "]), {
+    classe: null, motivo: "codigo_invalido", eans: [], duns: [], internos: [], invalidos: ["ABC-12"],
   });
 });
 
@@ -46,13 +53,20 @@ test("grade tem prioridade sobre inativo e ambos têm prioridade sobre os códig
   assert.deepEqual(classify(codes, { situacao: "Inativo" }), { classe: null, motivo: "inativo_no_hiper", ...barcodes });
 });
 
-test("lê inteiros pt-BR, saldos negativos e a lista de códigos", () => {
+test("lê inteiros pt-BR, saldos negativos e preserva os zeros do código Hiper", () => {
   const at = "2026-12-02T12:58:00.000-03:00";
   assert.deepEqual(parseCaptureLine(` 0900001|g1|42389248, 4006381333931 |1|1.234|-3|S|A|${at}`), {
-    codigo, produtoId: "g1", codes: ["42389248", "4006381333931"], incl: true, matriz: 1234, filial: -3, tipo: "S", situacao: "A", at,
+    codigo: "0900001", produtoId: "g1", codes: ["42389248", "4006381333931"], incl: true, matriz: 1234, filial: -3, tipo: "S", situacao: "A", at,
   });
   const empty = parseCaptureLine(`900002|g2||0|0|0|Produto com grade|Inativo|${at}`);
   assert.deepEqual(empty, { codigo: "900002", produtoId: "g2", codes: [], incl: false, matriz: 0, filial: 0, tipo: "Produto com grade", situacao: "Inativo", at });
+});
+
+test("protege células de texto com prefixos de fórmula e mantém inteiros", () => {
+  assert.equal(
+    formatCsv([["=1+1", "+1", "-nome", "@nome", "\ttexto", "\rtexto", "=\"a;b\"", "-3", "0042", -3]]),
+    "\uFEFF'=1+1;'+1;'-nome;'@nome;'\ttexto;\"'\rtexto\";\"'=\"\"a;b\"\"\";-3;0042;-3\r\n",
+  );
 });
 
 test("rejeita campos ausentes, código não numérico, data inválida e saldos malformados", () => {

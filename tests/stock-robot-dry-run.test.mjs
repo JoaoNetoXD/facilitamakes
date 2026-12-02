@@ -45,7 +45,7 @@ test("mede aumentos liberados, mantém revisão de tons e separa divergência de
   assert.deepEqual(blocked.map(({ codigo, sku, reason }) => [codigo, sku, reason]), [["3364", "HIPER-CAIXA-3364", "varios_eans"]]);
 });
 
-test("conta peças baixadas e exige o ID do produto na leitura", () => {
+test("descarta GUID diferente e mantém a redução do outro produto", () => {
   const inputs = snapshots([900001, 900002]);
   inputs.nuvemSnapshot.rawProducts[0].variants[0].stock = 8;
   const capture = [
@@ -56,4 +56,46 @@ test("conta peças baixadas e exige o ID do produto na leitura", () => {
   assert.deepEqual(summary.antes, summary.depois);
   assert.deepEqual(summary.depois.baixar, { variants: 1, pecas: 3 });
   assert.equal(summary.depois.semLeitura, 1);
+  assert.deepEqual(summary.leiturasDescartadas, { saldoNegativo: [], guidDiferente: ["900002"], foraDaApi: [] });
+});
+
+test("descarta saldos negativos de MATRIZ e FILIAL e mantém o aumento válido", () => {
+  const capture = [
+    `900001|g900001||1|2|3|S|A|${at}`,
+    `900002|g900002||1|-2|3|S|A|${at}`,
+    `900003|g900003||1|2|-3|S|A|${at}`,
+  ].map(parseCaptureLine);
+  const { summary, raises } = dryRun({
+    ...snapshots([900001, 900002, 900003]), capture,
+    extraClasses: { 900001: "um_ean", 900002: "um_ean", 900003: "um_ean" },
+  });
+  assert.deepEqual(summary.leiturasDescartadas, { saldoNegativo: ["900002", "900003"], guidDiferente: [], foraDaApi: [] });
+  assert.equal(summary.depois.semLeitura, 2);
+  assert.deepEqual(raises.map(({ codigo }) => codigo), ["900001"]);
+});
+
+test("distingue código fora da API de GUID correspondente apenas a produto removido", () => {
+  const inputs = snapshots([900001, 900002]);
+  inputs.hiperSnapshot.products[1].removido = true;
+  const capture = [
+    `900001|g900001||1|2|3|S|A|${at}`,
+    `900002|g900002||1|2|3|S|A|${at}`,
+    `900003|g900003||1|2|3|S|A|${at}`,
+  ].map(parseCaptureLine);
+  const { summary, raises } = dryRun({ ...inputs, capture, extraClasses: { 900001: "um_ean" } });
+  assert.deepEqual(summary.leiturasDescartadas, { saldoNegativo: [], guidDiferente: ["900002"], foraDaApi: ["900003"] });
+  assert.deepEqual(raises.map(({ codigo }) => codigo), ["900001"]);
+});
+
+test("descarta leitura quando a soma dos saldos excede o intervalo seguro", () => {
+  const capture = [
+    `900001|g900001||1|2|3|S|A|${at}`,
+    `900002|g900002||1|${Number.MAX_SAFE_INTEGER}|1|S|A|${at}`,
+  ].map(parseCaptureLine);
+  const { summary, raises } = dryRun({
+    ...snapshots([900001, 900002]), capture, extraClasses: { 900001: "um_ean", 900002: "um_ean" },
+  });
+  assert.deepEqual(summary.leiturasDescartadas.saldoInvalido, ["900002"]);
+  assert.equal(summary.depois.semLeitura, 1);
+  assert.deepEqual(raises.map(({ codigo }) => codigo), ["900001"]);
 });

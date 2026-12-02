@@ -26,7 +26,10 @@ export function readCapture(file) {
 
 export function formatCsv(rows) {
   const escape = (value) => {
-    const text = String(value ?? "");
+    let text = String(value ?? "");
+    if (typeof value === "string" && /^[=+\-@\t\r]/.test(text) && !/^-?\d+$/.test(text)) {
+      text = `'${text}`;
+    }
     return /[;"\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
   };
   return `\uFEFF${rows.map((row) => row.map(escape).join(";")).join("\r\n")}\r\n`;
@@ -48,7 +51,10 @@ function expandedTable(newClasses) {
   return header + [
     `// Ampliada em ${date} com ${added} códigos lidos no painel (/produto/cadastro/{guid}, só leitura); DUN, inválido, grade e inativo ficam sem classe.`,
     "export const BARCODE_CLASSES = Object.freeze({",
-    ...entries.map(([codigo, classe]) => `  ${codigo}: ${JSON.stringify(classe)},`),
+    ...entries.map(([codigo, classe]) => {
+      const key = /^0\d/.test(codigo) ? JSON.stringify(codigo) : codigo;
+      return `  ${key}: ${JSON.stringify(classe)},`;
+    }),
     "});",
     "",
   ].join(newline);
@@ -81,7 +87,7 @@ function main() {
     } else if (classe !== null) {
       newClasses[codigo] = classe;
     }
-    csv.push([codigo, classe, motivo, eans, duns, internos, invalidos, matriz, filial, names.get(codigo)]);
+    csv.push([codigo, classe, motivo, eans.join(","), duns.join(","), internos.join(","), invalidos.join(","), matriz, filial, names.get(codigo)]);
   }
 
   const table = values["write-table"] ? expandedTable(newClasses) : null;
