@@ -1,6 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createWebhookThrottle, extractHiperHints, payloadShape } from "../lib/integrations/hiper-webhook.mjs";
+import { checkHiperWebhookToken, createWebhookThrottle, extractHiperHints, payloadShape } from "../lib/integrations/hiper-webhook.mjs";
+
+test("token do webhook exige configuração válida e valor correspondente", () => {
+  const token = "configured-token";
+  const reject = { ok: false, warnMissingToken: false };
+  assert.deepEqual(checkHiperWebhookToken(token, null), reject);
+  assert.deepEqual(checkHiperWebhookToken(token, "configureX-token"), reject);
+  assert.deepEqual(checkHiperWebhookToken(token, "curto"), reject);
+  assert.deepEqual(checkHiperWebhookToken("curto", "curto"), reject);
+  assert.deepEqual(checkHiperWebhookToken("", ""), reject);
+  assert.deepEqual(checkHiperWebhookToken(token, token), { ok: true, warnMissingToken: false });
+  assert.deepEqual(checkHiperWebhookToken(undefined, null), { ok: true, warnMissingToken: true });
+});
 
 test("extrai códigos e ids de formatos comuns, sem ler quantidade", () => {
   assert.deepEqual(extractHiperHints({ codigo: 123, quantidadeEmEstoque: 999 }), { codes: ["123"], ids: [] });

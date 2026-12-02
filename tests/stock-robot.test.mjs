@@ -99,6 +99,85 @@ test("teto por rodada adia o resto e o cursor para antes do primeiro adiado", as
   assert.equal(store.state.cursor, "900005");
 });
 
+test("orçamento padrão esgotado no painel registra códigos sem leitura e salva a rodada sem avançar", async () => {
+  const f = fixtures();
+  const store = createMemoryRobotStore({ cursor: "900000" });
+  let now = Date.now();
+  const panel = f.createPanel({});
+  const createPanel = () => ({
+    ...panel,
+    readPosicao: async (codigo) => {
+      const reading = await panel.readPosicao(codigo);
+      now += 240000;
+      return reading;
+    },
+  });
+  const report = await runStockRobot({ mode: "apply", ...f, createPanel, store, clock: () => now });
+  assert.equal(report.stopped.code, "tempo_esgotado");
+  assert.deepEqual(f.reads, ["900001"]);
+  assert.deepEqual(report.semLeitura.map((row) => row.sku).sort(), ["900002", "900003", "900004", "900005", "900006"].map((code) => `HIPER-CAIXA-${code}`));
+  assert.deepEqual(f.puts, []);
+  assert.deepEqual(report.writes, []);
+  assert.deepEqual(report.deferred, [{ sku: "HIPER-CAIXA-900001", site: 10, target: 5 }]);
+  assert.equal(report.cursorAfter, "900000");
+  assert.equal(store.state.cursor, "900000");
+  assert.equal(await store.getReport(), report);
+  assert.equal(store.state.locked, false);
+  assert.match(formatRobotReport(report), /tempo_esgotado/);
+});
+
+test("orçamento esgotado entre PUTs mantém a gravação anterior e adia reduções e aumentos pendentes", async () => {
+  const f = fixtures();
+  const store = createMemoryRobotStore({ cursor: "900000", classes: { 900002: "um_ean" } });
+  let now = Date.now();
+  f.nuvemshop.listRecentOrders = async () => [];
+  const updateVariant = f.nuvemshop.updateVariant;
+  f.nuvemshop.updateVariant = async (...args) => {
+    await updateVariant(...args);
+    now += 10;
+  };
+  const report = await runStockRobot({ mode: "apply", ...f, store, increases: true, budgetMs: 10, clock: () => now });
+  assert.deepEqual(f.puts, [{ productId: 900001, variantId: 9000010, payload: { stock: 5 } }]);
+  assert.deepEqual(report.writes.map(({ sku, status }) => [sku, status]), [["HIPER-CAIXA-900001", "gravado"]]);
+  assert.deepEqual(report.deferred, [
+    { sku: "HIPER-CAIXA-900004", site: 8, target: 1 },
+    { sku: "HIPER-CAIXA-900006", site: 7, target: 0 },
+    { sku: "HIPER-CAIXA-900002", site: 1, target: 5 },
+  ]);
+  assert.equal(report.stopped.code, "tempo_esgotado");
+  assert.equal(report.cursorAfter, "900000");
+  assert.equal(store.state.cursor, "900000");
+  assert.equal(await store.getReport(), report);
+  assert.equal(store.state.locked, false);
+  assert.equal(JSON.parse(compactReport(report)).stopped, "tempo_esgotado");
+});
+
+test("orçamento esgotado na releitura do produto impede o PUT e preserva adiamentos por teto", async () => {
+  const f = fixtures();
+  let now = Date.now();
+  const request = f.nuvemshop.request;
+  f.nuvemshop.request = async (path) => {
+    const response = await request(path);
+    if (path === "/products/900001") now += 10;
+    return response;
+  };
+  const report = await runStockRobot({ mode: "apply", ...f, store: createMemoryRobotStore(), maxChanges: 1, budgetMs: 10, clock: () => now });
+  assert.equal(report.stopped.code, "tempo_esgotado");
+  assert.deepEqual(f.puts, []);
+  assert.deepEqual(report.deferred.map((row) => row.sku).sort(), ["HIPER-CAIXA-900001", "HIPER-CAIXA-900004", "HIPER-CAIXA-900006"]);
+});
+
+test("relatório compacto conta aumentos bloqueados por motivo", () => {
+  const report = {
+    mode: "simulate", stopped: null, slice: [], writes: [], deferred: [], divergente: [], semLeitura: [], readErrors: [],
+    increases: [{ reason: "sem_classe" }, {}, { reason: "varios_eans" }, { reason: "sem_classe" }, { reason: "rota_loja" }, { reason: "reservado" }],
+  };
+  const compact = JSON.parse(compactReport(report));
+  assert.deepEqual(compact.bloqueios, { sem_classe: 2, varios_eans: 1, rota_loja: 1, reservado: 1 });
+  assert.equal(compact.aumentos, 6);
+  assert.equal(compact.stopped, null);
+});
+
 test("apply com has_multicd=true não grava nem anda o cursor", async () => {
   const f = fixtures({ hasMulticd: true });
   const store = createMemoryRobotStore({ cursor: "900000" });
