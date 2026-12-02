@@ -23,7 +23,9 @@ function summarize({ result, planned, plannedRaises }) {
 
 export function dryRun({ nuvemSnapshot, hiperSnapshot, capture, extraClasses = {} }) {
   if (!capture.length) throw new Error("A captura está vazia. É necessária uma leitura para definir a data de referência.");
-  const now = capture.reduce((latest, row) => Math.max(latest, Date.parse(row.at)), -Infinity);
+  // Referência = o mais recente entre leituras e fotos; foto tirada depois da leitura não pode parecer "do futuro".
+  const snapshotTimes = [nuvemSnapshot?.summary?.generatedAt, hiperSnapshot?.summary?.generatedAt].map((value) => Date.parse(value)).filter(Number.isFinite);
+  const now = [...snapshotTimes, ...capture.map((row) => Date.parse(row.at))].reduce((a, b) => Math.max(a, b), -Infinity);
   const at = new Date(now).toISOString();
   const plan = buildStockReconciliationPlan({
     nuvemSnapshot, hiperSnapshot, orderSnapshot: { storeCapabilities: { has_multicd: false } }, now,
@@ -57,7 +59,7 @@ export function dryRun({ nuvemSnapshot, hiperSnapshot, capture, extraClasses = {
   return {
     summary: {
       referencia: at,
-      leituras: "As leituras aceitas são tratadas como frescas na data de referência (a mais recente da captura).",
+      leituras: "As leituras aceitas são tratadas como frescas na data de referência (a mais recente entre as leituras e os snapshots).",
       leiturasDescartadas,
       pedidosOnline: "Pedidos online não considerados na simulação.",
       antes,

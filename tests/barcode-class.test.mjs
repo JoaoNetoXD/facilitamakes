@@ -82,3 +82,32 @@ test("rejeita campos ausentes, código não numérico, data inválida e saldos m
   assert.throws(() => parseCaptureLine(valid.replace("|12|", "|1,2|")), /MATRIZ/);
   assert.throws(() => parseCaptureLine(valid.replace("|0|S|", "|1.23|S|")), /FILIAL/);
 });
+
+test("DUN da caixa do mesmo EAN não bloqueia e não vira EAN", () => {
+  assert.deepEqual(classify(["17898449400204", "7898449400207"]), {
+    classe: "um_ean", motivo: "ok", eans: ["7898449400207"], duns: ["17898449400204"], internos: [], invalidos: [],
+  });
+  assert.equal(classify(["67894222021807", "7894222021805"]).classe, "um_ean");
+});
+
+test("DUN de outro item continua na lista da equipe", () => {
+  assert.equal(classify(["7908985906252", "19760980820279"]).motivo, "dun");
+});
+
+test("EAN-8 com zero na frente continua EAN", () => {
+  assert.deepEqual(classify(["08782991"]), {
+    classe: "um_ean", motivo: "ok", eans: ["8782991"], duns: [], internos: [], invalidos: [],
+  });
+});
+
+test("várias etiquetas 999 no mesmo código vão para revisão de tons", () => {
+  const result = classify(["9990000036554", "9990000036547"]);
+  assert.equal(result.classe, "varios_eans_revisar_tons");
+  assert.equal(result.motivo, "varios_codigos_internos");
+  assert.equal(classify(["7899661755731", "9990000008438", "9990000008414"]).motivo, "varios_codigos_internos");
+  assert.equal(classify(["7898449400825", "9990000009053"]).classe, "um_ean");
+});
+
+test("DUN de UPC-12 segue a regra GTIN-14 (UPC completado com zero)", () => {
+  assert.equal(classify(["123456789012", "10123456789019"]).classe, "um_ean");
+});

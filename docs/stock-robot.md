@@ -145,6 +145,6 @@ node scripts/hiper-nuvemshop/barcode-classes.mjs --capture captura.txt --out rel
 node scripts/hiper-nuvemshop/stock-robot-dry-run.mjs --nuvem nuvemshop-live.json --hiper hiper-live.json --capture captura.txt --extra-classes relatorio-barras/classes-novas.json --out relatorio-estoque
 ```
 
-Confira `classificacao.csv` e as divergências em `resumo.json`. O dry-run compara os aumentos antes e depois em `dry-run.json` e lista os aumentos e bloqueios em CSV. A simulação usa a data da leitura mais recente como referência, trata as leituras do painel como frescas e desconsidera pedidos online. Os snapshots precisam passar pela validação de idade do robô em relação a essa data.
+Confira `classificacao.csv` e as divergências em `resumo.json`. O dry-run compara os aumentos antes e depois em `dry-run.json` e lista os aumentos e bloqueios em CSV. A simulação usa como referência a data mais recente entre as leituras e os snapshots, trata as leituras do painel como frescas e desconsidera pedidos online. Os snapshots precisam passar pela validação de idade do robô em relação a essa data.
 
 Depois da revisão, repita o primeiro comando com `--write-table` para acrescentar as classes novas ao módulo que o robô usa, preservando as classes existentes.
