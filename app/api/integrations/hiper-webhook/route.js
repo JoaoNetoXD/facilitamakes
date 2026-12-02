@@ -1,6 +1,6 @@
 import { waitUntil } from "@vercel/functions";
 import { NextResponse } from "next/server";
-import { createWebhookThrottle, extractHiperHints, payloadShape } from "../../../../lib/integrations/hiper-webhook.mjs";
+import { checkHiperWebhookToken, createWebhookThrottle, extractHiperHints, payloadShape } from "../../../../lib/integrations/hiper-webhook.mjs";
 import { compactReport, createRobotStoreFromEnv, resolveRobotMode, runStockRobotFromEnv } from "../../../../lib/integrations/stock-robot.mjs";
 
 export const runtime = "nodejs";
@@ -8,10 +8,20 @@ export const maxDuration = 300;
 
 const store = createRobotStoreFromEnv();
 const throttle = createWebhookThrottle();
+let warnedMissingToken = false;
 
-// Sem autenticação de propósito: o Hiper não assina o webhook e a chamada só pede uma releitura.
 // O payload escolhe o que reler; quantidade e saldo vêm sempre da API do Hiper e do painel.
 export async function POST(request) {
+  const { ok, warnMissingToken } = checkHiperWebhookToken(process.env.HIPER_WEBHOOK_TOKEN, new URL(request.url).searchParams.get("t"));
+  if (!ok) {
+    console.warn("[hiper-webhook] token_invalido");
+    return NextResponse.json({ ok: false }, { status: 401 });
+  }
+  if (warnMissingToken && !warnedMissingToken) {
+    warnedMissingToken = true;
+    console.warn("[hiper-webhook] sem_token");
+  }
+
   let payload = null;
   try {
     const text = (await request.text()).slice(0, 256 * 1024);
