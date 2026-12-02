@@ -135,3 +135,16 @@ node --test tests/hiper-panel.test.mjs tests/stock-robot.test.mjs tests/nuvemsho
 ```
 
 Os testes usam dados falsos e não acessam a rede.
+
+## Classes de código de barras
+
+Na raiz do repositório, gere as classes novas e a lista para revisão a partir da captura do painel. Use `--names` para incluir os nomes do snapshot Hiper no CSV.
+
+```powershell
+node scripts/hiper-nuvemshop/barcode-classes.mjs --capture captura.txt --out relatorio-barras --names hiper-live.json
+node scripts/hiper-nuvemshop/stock-robot-dry-run.mjs --nuvem nuvemshop-live.json --hiper hiper-live.json --capture captura.txt --extra-classes relatorio-barras/classes-novas.json --out relatorio-estoque
+```
+
+Confira `classificacao.csv` e as divergências em `resumo.json`. O dry-run compara os aumentos antes e depois em `dry-run.json` e lista os aumentos e bloqueios em CSV. A simulação usa como referência a data mais recente entre as leituras e os snapshots, trata as leituras do painel como frescas e desconsidera pedidos online. Os snapshots precisam passar pela validação de idade do robô em relação a essa data.
+
+Depois da revisão, repita o primeiro comando com `--write-table` para acrescentar as classes novas ao módulo que o robô usa, preservando as classes existentes.
