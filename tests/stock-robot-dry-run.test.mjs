@@ -23,11 +23,11 @@ function snapshots(codigos) {
 test("mede aumentos liberados, mantém revisão de tons e separa divergência de MATRIZ", () => {
   const capture = [
     "900001|g900001|42389248|1|2|3|S|A|2026-12-02T14:58:00.000Z",
-    `3364|g3364|42389248,4006381333931|1|2|3|S|A|${at}`,
+    `6049|g6049|42389248,4006381333931|1|2|3|S|A|${at}`,
     "900003|g900003||1|3|1|S|A|2026-12-02T15:57:00.000Z",
   ].map(parseCaptureLine);
   const { summary, raises, blocked } = dryRun({
-    ...snapshots([900001, 3364, 900003]), capture,
+    ...snapshots([900001, 6049, 900003]), capture,
     extraClasses: { 900001: "um_ean", 900003: "sem_ean_comercial" },
   });
 
@@ -42,7 +42,7 @@ test("mede aumentos liberados, mantém revisão de tons e separa divergência de
   });
   assert.deepEqual(summary.ganho, { variants: 1, pecas: 4 });
   assert.deepEqual(raises.map(({ codigo, site, target, classe }) => [codigo, site, target, classe]), [["900001", 1, 5, "um_ean"]]);
-  assert.deepEqual(blocked.map(({ codigo, sku, reason }) => [codigo, sku, reason]), [["3364", "HIPER-CAIXA-3364", "varios_eans"]]);
+  assert.deepEqual(blocked.map(({ codigo, sku, reason }) => [codigo, sku, reason]), [["6049", "HIPER-CAIXA-6049", "varios_eans"]]);
 });
 
 test("descarta GUID diferente e mantém a redução do outro produto", () => {
