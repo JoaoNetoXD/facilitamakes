@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Nota com box no Hiper: passo a passo</title>
+<style>
+  @page { size: A4; margin: 14mm 16mm; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #1c1216; font-size: 13.5pt; line-height: 1.38; margin: 0; }
+  h1 { color: #7d0925; font-size: 21pt; margin: 0 0 2mm; }
+  .sub { color: #555; margin: 0 0 5mm; font-size: 12pt; }
+  ol { margin: 0; padding-left: 0; list-style: none; counter-reset: passo; }
+  li { counter-increment: passo; position: relative; padding: 2.4mm 0 2.4mm 13mm; border-bottom: 1px solid #e6dcdf; }
+  li::before { content: counter(passo); position: absolute; left: 0; top: 2.2mm; width: 9mm; height: 9mm; border-radius: 50%;
+    background: #7d0925; color: #fff; font-weight: bold; text-align: center; line-height: 9mm; font-size: 13pt; }
+  b { color: #7d0925; }
+  .caixa { border: 2px solid #7d0925; border-radius: 6px; padding: 3mm 4mm; margin-top: 5mm; font-size: 12.5pt; }
+  .caixa p { margin: 1mm 0; }
+</style>
+</head>
+<body>
+<h1>Nota com box: como dar entrada no Hiper</h1>
+<p class="sub">Serve para toda nota de compra, com box ou sem box. Você não precisa mais multiplicar nem repartir as cores à mão.</p>
+<ol>
+  <li>Pegue o <b>arquivo XML</b> da nota. Ele vem no e-mail do fornecedor, junto com o PDF. O PDF não serve.</li>
+  <li>Abra o arquivo <b>Conversor-de-nota</b> que fica na área de trabalho (dois cliques). Funciona sem internet.</li>
+  <li>Arraste o XML para dentro da página, ou clique em <b>Escolher o XML da nota</b>.</li>
+  <li>Confira a coluna <b>Vai entrar como</b>. O box já aparece em unidades. Exemplo: 5 box de 12 entram como 60 unidades.</li>
+  <li>Se a linha disser <b>Confira: pode ter várias cores</b>, abra um box e clique em <b>Tem várias cores</b>. Bipe uma peça de cada cor e escreva quantas peças daquela cor vêm em cada box. Exemplo: 4 da cor 200, 4 da 250 e 4 da 300.</li>
+  <li>Fornecedor que manda tudo num código só, sem cor: clique em <b>Tem várias cores</b>, bipe cada cor e escreva quantas peças chegaram de cada uma.</li>
+  <li>Quando nada mais pedir resposta, clique em <b>Baixar nota pronta para o Hiper</b>.</li>
+  <li>No Hiper, vá em <b>Fiscal &gt; Lançamento de documento fiscal &gt; Importar XML</b> e escolha o arquivo que termina em <b>-pronta.xml</b>.</li>
+  <li>Siga como sempre: CFOP, produtos, preços, faturas e <b>Confirmar importação</b>. As quantidades já chegam certas, cor por cor.</li>
+</ol>
+<div class="caixa">
+  <p><b>Box já respondido fica guardado.</b> Da próxima vez que o mesmo box chegar, o conversor já sabe as cores.</p>
+  <p><b>Se aparecer "bipe a peça":</b> você bipou o código da caixa grande. Bipe o código da peça.</p>
+  <p><b>Qualquer dúvida ou aviso estranho:</b> mande uma foto da tela para o João.</p>
+</div>
+</body>
+</html>

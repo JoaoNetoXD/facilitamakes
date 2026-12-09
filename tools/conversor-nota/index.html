@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conversor de notas para o Hiper</title>
+  <style>
+    :root {
+      font: 18px/1.5 system-ui, sans-serif;
+      color: #241e20;
+      background: #fff;
+      accent-color: #7d0925;
+      --vinho: #7d0925;
+      --borda: #b09098;
+      --suave: #fbf4f6;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    main { width: min(76rem, 100%); margin: auto; padding: 2rem clamp(1rem, 4vw, 3rem); }
+    h1, h2, th { color: var(--vinho); }
+    h1 { font-size: clamp(1.65rem, 4vw, 2.4rem); line-height: 1.2; }
+    h2 { margin-bottom: .25rem; line-height: 1.3; }
+    p { margin: .5rem 0 1rem; }
+    button, input { font: inherit; }
+    button, .botao {
+      display: inline-block;
+      padding: .55rem .85rem;
+      border: 1px solid var(--vinho);
+      border-radius: .35rem;
+      color: var(--vinho);
+      background: #fff;
+      cursor: pointer;
+    }
+    .principal { background: var(--vinho); color: #fff; font-weight: 650; }
+    button:disabled { background: #f1e9eb; border-color: var(--borda); color: #62444c; cursor: default; }
+    :focus-visible, #arquivo:focus-visible + label { outline: 3px solid var(--vinho); outline-offset: 3px; }
+    #arquivo {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      border: 0;
+      clip-path: inset(50%);
+    }
+    #soltar {
+      padding: 1.5rem;
+      border: 2px dashed var(--borda);
+      border-radius: .5rem;
+      background: var(--suave);
+    }
+    #soltar.arrastando { border-color: var(--vinho); background: #f5e4e9; }
+    #mensagem, #pendencias { color: var(--vinho); }
+    .tabela { overflow-x: auto; margin: 1rem 0; }
+    table { width: 100%; min-width: 47rem; border-collapse: collapse; }
+    th, td { padding: .75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--borda); }
+    th { background: var(--suave); }
+    td:nth-child(2) { width: 38%; }
+    .configuracao { min-width: 11rem; }
+    label.campo { display: grid; gap: .25rem; }
+    .configuracao .campo { margin: .5rem 0; }
+    input:not([type="file"]) {
+      width: 100%;
+      min-width: 0;
+      padding: .45rem .5rem;
+      border: 1px solid var(--borda);
+      border-radius: .25rem;
+      background: #fff;
+      color: inherit;
+    }
+    .editor td { padding: 1rem; background: var(--suave); }
+    fieldset {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr 1fr auto;
+      align-items: end;
+      gap: .65rem;
+      margin: 0 0 .75rem;
+      padding: .6rem;
+      border: 1px solid var(--borda);
+    }
+    .contador { margin: .55rem 0 0; font-weight: 650; }
+    .contador[data-certo="false"] { color: var(--vinho); }
+    #esquecer { font-size: .9rem; }
+    #pendencias { margin-bottom: 1rem; }
+    ul { margin: 0; padding-left: 1.4rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Conversor de notas para o Hiper</h1>
+    <div id="soltar">
+      <p>Arraste o XML da nota até aqui ou escolha o arquivo.</p>
+      <input id="arquivo" type="file" accept=".xml,.pdf">
+      <label class="botao principal" for="arquivo">Escolher o XML da nota</label>
+    </div>
+    <p id="mensagem" role="status"></p>
+
+    <section id="nota" aria-labelledby="fornecedor" hidden>
+      <h2 id="fornecedor"></h2>
+      <p id="numero"></p>
+      <button id="esquecer" type="button">Esquecer o que foi salvo deste fornecedor</button>
+      <p id="memoria" role="status" hidden></p>
+
+      <div class="tabela" tabindex="0" role="region" aria-label="Itens da nota">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Produto</th>
+              <th scope="col">Como veio</th>
+              <th scope="col">Vai entrar como</th>
+              <th scope="col">Situação</th>
+            </tr>
+          </thead>
+          <tbody id="itens"></tbody>
+        </table>
+      </div>
+
+      <ul id="pendencias" aria-live="polite" hidden></ul>
+      <button id="baixar" class="principal" type="button" disabled>Baixar nota pronta para o Hiper</button>
+    </section>
+  </main>
+
+  <script type="module">
+    import { converter, lerNota } from "../../lib/nota-fiscal/conversor-box.mjs";
+
+    const obter = (id) => document.getElementById(id);
+    const zona = obter("soltar");
+    const arquivo = obter("arquivo");
+    const baixar = obter("baixar");
+    const esquecer = obter("esquecer");
+    const memoria = obter("memoria");
+    const situacoes = {
+      igual: "Já veio em unidades",
+      rotulo_corrigido: "Unidade corrigida",
+      box_convertido: "Box virou unidades",
+      dividido_cores: "Dividido por cor",
+      pendente: "Falta você responder",
+    };
+
+    let xmlOriginal;
+    let nota;
+    let resultado;
+    let controles = [];
+    let ajustesPorItem = Object.create(null);
+    let salvos = Object.create(null);
+    let chaveMemoria;
+    let carregamento = 0;
+
+    function criar(tag, texto) {
+      const elemento = document.createElement(tag);
+      if (texto !== undefined) elemento.textContent = texto;
+      return elemento;
+    }
+
+    function botao(texto) {
+      const elemento = criar("button", texto);
+      elemento.type = "button";
+      return elemento;
+    }
+
+    function campo(rotulo, tipo, valor) {
+      const label = criar("label", rotulo);
+      label.className = "campo";
+      const input = criar("input");
+      input.type = tipo;
+      input.value = valor ?? "";
+      if (tipo === "number") {
+        input.min = "1";
+        input.step = "1";
+        input.inputMode = "numeric";
+      }
+      label.append(input);
+      return { label, input };
+    }
+
+    function atualizar() {
+      resultado = converter(xmlOriginal, {}, ajustesPorItem);
+      resultado.linhas.forEach((linha, i) => {
+        const controle = controles[i];
+        controle.veio.textContent = linha.comoVeio;
+        controle.entrada.textContent = Array.isArray(linha.vaiEntrar) ? linha.vaiEntrar.join(", ") : linha.vaiEntrar;
+        const conferir = linha.confiraCores && linha.situacao !== "dividido_cores" && linha.situacao !== "pendente";
+        controle.situacao.textContent = conferir ? "Confira: pode ter várias cores" : situacoes[linha.situacao];
+      });
+      const pendencias = obter("pendencias");
+      pendencias.replaceChildren(...resultado.pendencias.map(({ cProd, motivo }) => criar("li", cProd ? `${cProd} · ${motivo}` : motivo)));
+      pendencias.hidden = resultado.ok;
+      baixar.disabled = !resultado.ok;
+    }
+
+    function guardar(controle) {
+      if (!chaveMemoria || !controle.item.ehBox) return;
+      const { cProd, nItem, porBox } = controle.item;
+      if (resultado.pendencias.some((pendencia) => pendencia.nItem === nItem)) return;
+      const ajuste = ajustesPorItem[nItem];
+      if (ajuste.modo !== "porBox") return;
+      const receita = {};
+      if (ajuste.porBox !== porBox) receita.porBox = ajuste.porBox;
+      if (ajuste.cores.length) {
+        receita.modo = "porBox";
+        receita.cores = ajuste.cores;
+      }
+      if (Object.keys(receita).length) salvos[cProd] = receita;
+      else delete salvos[cProd];
+
+      try {
+        if (Object.keys(salvos).length) localStorage.setItem(chaveMemoria, JSON.stringify(salvos));
+        else localStorage.removeItem(chaveMemoria);
+        esquecer.hidden = !Object.keys(salvos).length;
+      } catch {
+        memoria.textContent = "O navegador não conseguiu guardar os ajustes deste fornecedor.";
+        memoria.hidden = false;
+      }
+    }
+
+    function atualizarContador(controle) {
+      const ajuste = ajustesPorItem[controle.item.nItem];
+      const esperado = controle.item.ehBox ? ajuste?.porBox ?? controle.item.porBox : controle.item.qCom;
+      const total = controle.cores.reduce((soma, { qtd }) => soma + Number(qtd.value), 0);
+      controle.contador.textContent = `${total} de ${esperado || "?"}`;
+      controle.contador.dataset.certo = String(total === esperado && total > 0);
+    }
+
+    function alterar(controle) {
+      const { item } = controle;
+      const cores = controle.cores.map(({ nome, ean, codigo, qtd }) => ({
+        nome: nome.value.trim(), ean: ean.value.trim(), codigo, qtd: Number(qtd.value),
+      }));
+      const ajuste = { modo: item.ehBox ? "porBox" : "total", cores };
+      if (item.ehBox) ajuste.porBox = Number(controle.tamanho.value);
+      ajustesPorItem[item.nItem] = ajuste;
+      atualizarContador(controle);
+      atualizar();
+      guardar(controle);
+    }
+
+    function adicionarCor(controle, valores = {}) {
+      const grupo = criar("fieldset");
+      const ean = campo("Código de barras (bipe uma peça)", "text", valores.ean);
+      ean.input.inputMode = "numeric";
+      const nome = campo("Cor", "text", valores.nome);
+      const qtd = campo(controle.item.ehBox ? "Quantas por box" : "Quantas vieram", "number", valores.qtd);
+      const remover = botao("Remover cor");
+      const cor = { nome: nome.input, ean: ean.input, codigo: valores.codigo, qtd: qtd.input };
+      controle.cores.push(cor);
+
+      ean.input.addEventListener("keydown", (evento) => {
+        if (evento.key === "Enter") {
+          evento.preventDefault();
+          nome.input.focus();
+        }
+      });
+      grupo.addEventListener("input", () => alterar(controle));
+      remover.addEventListener("click", () => {
+        const posicao = controle.cores.indexOf(cor);
+        controle.cores.splice(posicao, 1);
+        grupo.remove();
+        if (controle.cores.length) {
+          (controle.cores[posicao] ?? controle.cores.at(-1)).ean.focus();
+        } else {
+          controle.editor.hidden = true;
+          controle.abrir.setAttribute("aria-expanded", "false");
+          controle.abrir.focus();
+        }
+        alterar(controle);
+      });
+
+      grupo.append(ean.label, nome.label, qtd.label, remover);
+      controle.lista.append(grupo);
+      return cor;
+    }
+
+    function montarItem(item, indice) {
+      const linha = criar("tr");
+      const controle = {
+        item, cores: [], veio: criar("td"), entrada: criar("td"), situacao: criar("div"),
+        abrir: botao("Tem várias cores"), editor: criar("tr"), lista: criar("div"), contador: criar("p"),
+      };
+      const { veio, entrada, situacao, abrir, editor, lista, contador } = controle;
+      const configuracao = criar("td");
+      configuracao.className = "configuracao";
+      configuracao.append(situacao);
+      const salvo = item.ehBox ? salvos[item.cProd] : undefined;
+      if (item.ehBox) {
+        const tamanho = campo("Unidades em cada box", "number", salvo?.porBox ?? item.porBox);
+        controle.tamanho = tamanho.input;
+        tamanho.input.addEventListener("input", () => alterar(controle));
+        configuracao.append(tamanho.label);
+        if (salvo) ajustesPorItem[item.nItem] = salvo;
+      }
+      configuracao.append(abrir);
+      linha.append(criar("td", item.cProd), criar("td", item.xProd), veio, entrada, configuracao);
+
+      editor.className = "editor";
+      editor.id = `cores-${indice}`;
+      editor.hidden = true;
+      const celula = criar("td");
+      celula.colSpan = 5;
+      const outra = botao("+ outra cor");
+      contador.className = "contador";
+      contador.setAttribute("aria-live", "polite");
+      celula.append(lista, outra, contador);
+      editor.append(celula);
+      abrir.setAttribute("aria-controls", editor.id);
+      abrir.setAttribute("aria-expanded", "false");
+      abrir.addEventListener("click", () => {
+        editor.hidden = !editor.hidden;
+        abrir.setAttribute("aria-expanded", String(!editor.hidden));
+        if (editor.hidden) return;
+        if (!controle.cores.length) {
+          adicionarCor(controle);
+          alterar(controle);
+        }
+        controle.cores[0].ean.focus();
+      });
+      outra.addEventListener("click", () => {
+        adicionarCor(controle).ean.focus();
+        alterar(controle);
+      });
+      if (salvo?.cores?.length) {
+        salvo.cores.forEach((cor) => adicionarCor(controle, cor));
+        editor.hidden = false;
+        abrir.setAttribute("aria-expanded", "true");
+        atualizarContador(controle);
+      }
+      return { controle, linha, editor };
+    }
+
+    function lerMemoria(conteudo) {
+      const objeto = (valor) => valor !== null && typeof valor === "object" && !Array.isArray(valor);
+      const positivo = (valor) => Number.isSafeInteger(valor) && valor > 0;
+      const dados = JSON.parse(conteudo);
+      if (!objeto(dados)) return;
+      for (const [cProd, receita] of Object.entries(dados)) {
+        if (!objeto(receita)) continue;
+        const { porBox, cores, modo } = receita;
+        if (modo !== undefined && modo !== "porBox") continue;
+        if (porBox !== undefined && !positivo(porBox)) continue;
+        if (cores !== undefined && (!Array.isArray(cores) || !cores.every((cor) =>
+          objeto(cor) && typeof cor.nome === "string" && positivo(cor.qtd) &&
+          (cor.ean === undefined || typeof cor.ean === "string") &&
+          (cor.codigo === undefined || typeof cor.codigo === "string")))) continue;
+        salvos[cProd] = { porBox, cores, modo: "porBox" };
+      }
+    }
+
+    async function carregar(file) {
+      if (!file) return;
+      const atual = ++carregamento;
+      const mensagem = obter("mensagem");
+      obter("nota").hidden = true;
+      baixar.disabled = true;
+      if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+        mensagem.textContent = "Esse é o PDF da nota. Preciso do arquivo XML (o fornecedor manda junto, ou baixe no Hiper).";
+        return;
+      }
+      mensagem.textContent = "Lendo o XML da nota…";
+      try {
+        const texto = new TextDecoder("utf-8", { ignoreBOM: true, fatal: true }).decode(await file.arrayBuffer());
+        if (atual !== carregamento) return;
+        const documento = new DOMParser().parseFromString(texto, "application/xml");
+        if (documento.querySelector("parsererror")) throw new Error("XML inválido");
+        nota = lerNota(texto);
+        xmlOriginal = texto;
+      } catch {
+        if (atual === carregamento) mensagem.textContent = "Esse arquivo não é o XML de uma nota fiscal. Escolha o XML enviado pelo fornecedor ou baixado no Hiper.";
+        return;
+      }
+
+      chaveMemoria = nota.emitente.cnpj ? `conversor-nota:v1:${nota.emitente.cnpj}` : null;
+      salvos = Object.create(null);
+      ajustesPorItem = Object.create(null);
+      let temMemoria = false;
+      try {
+        const conteudo = chaveMemoria ? localStorage.getItem(chaveMemoria) : null;
+        temMemoria = conteudo !== null;
+        if (temMemoria) lerMemoria(conteudo);
+      } catch {
+        salvos = Object.create(null);
+      }
+      esquecer.hidden = !temMemoria;
+      memoria.hidden = true;
+      obter("fornecedor").textContent = nota.emitente.nome;
+      obter("numero").textContent = `Nota nº ${nota.numero}`;
+      const linhas = nota.itens.map(montarItem);
+      controles = linhas.map(({ controle }) => controle);
+      obter("itens").replaceChildren(...linhas.flatMap(({ linha, editor }) => [linha, editor]));
+      atualizar();
+      mensagem.textContent = "";
+      obter("nota").hidden = false;
+    }
+
+    arquivo.addEventListener("change", () => {
+      carregar(arquivo.files[0]);
+      arquivo.value = "";
+    });
+    zona.addEventListener("dragover", (evento) => {
+      evento.preventDefault();
+      zona.classList.add("arrastando");
+    });
+    zona.addEventListener("dragleave", () => zona.classList.remove("arrastando"));
+    zona.addEventListener("drop", (evento) => {
+      evento.preventDefault();
+      zona.classList.remove("arrastando");
+      carregar(evento.dataTransfer.files[0]);
+    });
+    esquecer.addEventListener("click", () => {
+      try {
+        localStorage.removeItem(chaveMemoria);
+        salvos = Object.create(null);
+        esquecer.hidden = true;
+        memoria.textContent = "A memória deste fornecedor foi apagada. Você ainda pode usar os ajustes desta nota.";
+      } catch {
+        memoria.textContent = "O navegador não conseguiu apagar os ajustes guardados.";
+      }
+      memoria.hidden = false;
+    });
+    baixar.addEventListener("click", () => {
+      if (!resultado?.ok || baixar.disabled) return;
+      const url = URL.createObjectURL(new Blob([resultado.xml], { type: "application/xml;charset=utf-8" }));
+      const link = criar("a");
+      link.href = url;
+      link.download = `${nota.chave}-pronta.xml`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  </script>
+</body>
+</html>
