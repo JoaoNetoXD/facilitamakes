@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { proporAjustes } from "../lib/nota-fiscal/analise-ia.mjs";
-import { analisarNota, criarPostAnalisarNota } from "../lib/nota-fiscal/analisar-nota.mjs";
+import { analisarNota } from "../lib/nota-fiscal/analisar-nota.mjs";
 import { candidatosPara, carregarCatalogo, normalizarCatalogo } from "../lib/nota-fiscal/catalogo.mjs";
 import { converter, lerNota } from "../lib/nota-fiscal/conversor-box.mjs";
+import { criarPostAnalisarNota } from "../lib/nota-fiscal/rotas-nota.mjs";
 
 const fixture = (arquivo) => readFileSync(new URL(`./fixtures/conversor-nota/${arquivo}`, import.meta.url), "utf8");
 const xml = fixture("nota-castro-5754.xml");
@@ -358,6 +359,20 @@ test("bloqueia cor sem EAN, código de caixa em linha unitária e EAN fora do ca
 
 test("handler exige Bearer, valida o XML e responde à análise com dependências simuladas", async () => {
   const { deps, chamadas } = simularIA(proposta());
+  deps.banco = {
+    async rpc(nome, args) {
+      switch (nome) {
+        case "facilita_nota_registrar":
+          return { xml_original: args.p_xml_original, emitente_cnpj: args.p_emitente_cnpj, existente: false };
+        case "facilita_nota_regras_ativas":
+          return [];
+        case "facilita_nota_salvar_analise":
+          return { proposta: args.p_proposta, status: args.p_status };
+        default:
+          assert.fail(`RPC inesperada: ${nome}`);
+      }
+    },
+  };
   const post = criarPostAnalisarNota({ secret: "segredo-de-teste", deps });
   const request = (authorization, body) => new Request("http://localhost/api/nota/analisar", {
     method: "POST",
@@ -369,6 +384,9 @@ test("handler exige Bearer, valida o XML e responde à análise com dependência
   assert.equal((await post(request("Bearer errado", { xml }))).status, 401);
   assert.equal((await criarPostAnalisarNota({ secret: "", deps })(request(bearer, { xml }))).status, 401);
   assert.equal((await post(request(bearer, {}))).status, 400);
+  const respostas = await post(request(bearer, { xml, respostas: {} }));
+  assert.equal(respostas.status, 400);
+  assert.match((await respostas.json()).erro, /\/responder/);
   assert.equal((await post(request(bearer, { xml: "á".repeat(1_048_577) }))).status, 413);
   const malformado = (body) => new Request("http://localhost/api/nota/analisar", {
     method: "POST", headers: { authorization: bearer }, body,
@@ -376,20 +394,20 @@ test("handler exige Bearer, valida o XML e responde à análise com dependência
   assert.equal((await post(malformado("á".repeat(1_048_577)))).status, 413);
   assert.equal((await post(malformado("á".repeat(1_048_576)))).status, 400);
   const erro = await post(request(bearer, { xml: "<html>marcador-privado</html>" }));
-  assert.equal(erro.status, 502);
+  assert.equal(erro.status, 400);
   const detalhe = await erro.json();
-  assert.match(detalhe.erro, /Não foi possível analisar a nota/);
+  assert.equal(detalhe.erro, "XML da nota inválido.");
   assert.doesNotMatch(detalhe.erro, /marcador-privado/);
   assert.equal(chamadas.length, 0);
 
   const sucesso = await post(request(bearer, { xml }));
   assert.equal(sucesso.status, 200);
-  assert.equal((await sucesso.json()).status, "pronto");
+  assert.equal((await sucesso.json()).status, "analisada");
   assert.equal(chamadas.length, 1);
 });
 
 test("handler rejeita Content-Length acima do limite antes de acessar o stream", async () => {
-  const post = criarPostAnalisarNota({ secret: "segredo-de-teste" });
+  const post = criarPostAnalisarNota({ secret: "segredo-de-teste", deps: { banco: {} } });
   const request = {
     headers: new Headers({ authorization: "Bearer segredo-de-teste", "content-length": "2097153" }),
     get body() { assert.fail("O stream não deve ser acessado."); },
@@ -399,7 +417,7 @@ test("handler rejeita Content-Length acima do limite antes de acessar o stream",
 });
 
 test("handler conta bytes e cancela o stream acima do limite com Content-Length ausente ou menor", async () => {
-  const post = criarPostAnalisarNota({ secret: "segredo-de-teste" });
+  const post = criarPostAnalisarNota({ secret: "segredo-de-teste", deps: { banco: {} } });
   const limite = new TextEncoder().encode("á".repeat(1_048_576));
   for (const contentLength of [undefined, "1"]) {
     let lidos = 0;
