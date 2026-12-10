@@ -1,4 +1,4 @@
-import { criarPostAnalisarNota } from "../../../../lib/nota-fiscal/analisar-nota.mjs";
+import { criarPostAnalisarNota } from "../../../../lib/nota-fiscal/rotas-nota.mjs";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
