@@ -1,0 +1,13 @@
+[
+  { "codigo": 200, "nome": "Base Líquida Matte COR200", "marca": "Adversa", "codigoDeBarras": "7891000002001" },
+  { "codigo": 250, "nome": "Base Líquida Matte COR250", "marca": "Adversa", "codigoDeBarras": "7891000002506" },
+  { "codigo": 300, "nome": "Base Líquida Matte COR300", "marca": "Adversa", "codigoDeBarras": "7891000003008" },
+  { "codigo": 350, "nome": "Base Líquida Matte COR350", "marca": "Adversa", "codigoDeBarras": "7891000003503" },
+  { "codigo": 400, "nome": "Base Líquida Matte COR400", "marca": "Adversa", "codigoDeBarras": "7891000004005" },
+  { "codigo": 450, "nome": "Base Líquida Matte COR450", "marca": "Adversa", "codigoDeBarras": "7891000004500" },
+  { "codigo": 500, "nome": "Base Líquida Matte COR500", "marca": "Adversa", "codigoDeBarras": "7891000005002" },
+  { "codigo": 601, "nome": "Manteiga de Cacau Líquida", "marca": "", "codigoDeBarras": "7891000000014" },
+  { "codigo": 602, "nome": "Contorno Labial Retrátil Choco Fun", "marca": "Fennza", "codigoDeBarras": "7891000002704" },
+  { "codigo": 603, "nome": "Base Líquida Matte Tons Médios", "marca": "Fennza", "codigoDeBarras": "17891000010300" },
+  { "codigo": 604, "nome": "Corretivo Líquido", "marca": "Adversa", "codigoDeBarras": "7891000002002" }
+]
