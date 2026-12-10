@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { HiperPanelReadError, HiperPanelStop } from "../lib/integrations/hiper-panel.mjs";
-import { checkBeforeWrite, clockSlice, compactReport, createMemoryRobotStore, createStatelessRobotStore, formatRobotReport, reservedByVariant, resolveRobotMode, runStockRobot, selectSlice } from "../lib/integrations/stock-robot.mjs";
+import { checkBeforeWrite, clockSlice, compactReport, createMemoryRobotStore, createRedisRobotStore, createStatelessRobotStore, formatRobotReport, reservedByVariant, resolveRobotMode, runStockRobot, selectSlice } from "../lib/integrations/stock-robot.mjs";
 import { protectedStockFingerprint } from "../lib/integrations/stock-reconciliation.mjs";
 
 // Cenário: código -> [site, matriz API, matriz painel, filial painel]. Códigos 9000xx fora das travas de identidade.
@@ -71,6 +71,42 @@ test("simulate planeja só reduções até M+F, relata aumentos e não grava nad
   assert.equal(store.state.report, report);
   assert.equal(store.state.locked, false);
   assert.match(formatRobotReport(report), /HIPER-CAIXA-900001: baixaria de 10 para 5/);
+});
+
+test("salva o catálogo Hiper no Redis e preserva o resultado da rodada mesmo se a gravação falhar", async (t) => {
+  const at = Date.UTC(2026, 11, 10);
+  const f = fixtures();
+  const produtos = await f.hiper.listAllProducts();
+  Object.assign(produtos[0], { marca: "Adversa", codigoDeBarras: "7891000002001" });
+  produtos[1].codigoDeBarras = "17891000010300";
+  produtos[2].codigoDeBarras = "7891000002002";
+  const createPanel = (opcoes) => {
+    const panel = f.createPanel(opcoes);
+    return { ...panel, readPosicao: async (codigo) => ({ ...await panel.readPosicao(codigo), at: new Date(at).toISOString() }) };
+  };
+  const entrada = { mode: "simulate", ...f, createPanel, hiper: { listAllProducts: async () => structuredClone(produtos) }, clock: () => at };
+  const esperado = await runStockRobot({ ...entrada, store: createMemoryRobotStore() });
+  const avisar = t.mock.method(console, "warn", () => {});
+  for (const falhar of [false, true]) {
+    const command = t.mock.fn(async () => {
+      if (falhar) throw new Error("Redis indisponível");
+      return "OK";
+    });
+    const store = createMemoryRobotStore();
+    store.saveNotaCatalogo = createRedisRobotStore({ command }).saveNotaCatalogo;
+    assert.deepEqual(await runStockRobot({ ...entrada, store }), esperado);
+    assert.deepEqual(store.state.report, esperado);
+    assert.equal(store.state.locked, false);
+    assert.equal(command.mock.callCount(), 1);
+    const [operacao, chave, valor, ...opcoes] = command.mock.calls[0].arguments[0];
+    assert.deepEqual([operacao, chave, ...opcoes], ["SET", "nota:catalogo:hiper"]);
+    assert.deepEqual(JSON.parse(valor), {
+      at,
+      produtos: produtos.map(({ codigo, nome, marca }, i) => ({ codigo, nome, marca: marca ?? "", ean: i === 0 ? "7891000002001" : null })),
+    });
+    assert.equal(avisar.mock.callCount(), falhar ? 1 : 0);
+  }
+  assert.match(avisar.mock.calls[0].arguments[0], /catálogo Hiper/);
 });
 
 test("apply grava só reduções, com PUT por variante e valor absoluto", async () => {
