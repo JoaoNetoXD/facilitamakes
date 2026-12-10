@@ -1,4 +1,4 @@
-import { Fraunces, Manrope } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { CartProvider } from "@/lib/cart-context";
 import TopBar from "@/components/TopBar";
@@ -6,16 +6,20 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 
-const display = Fraunces({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
+// Fonts are bundled (Fontsource variable builds, OFL): next/font/google started failing at build time on 10/12/2026.
+const display = localFont({
+  src: [
+    { path: "./fonts/fraunces-latin-opsz-normal.woff2", weight: "100 900", style: "normal" },
+    { path: "./fonts/fraunces-latin-opsz-italic.woff2", weight: "100 900", style: "italic" },
+  ],
   variable: "--font-display",
-  axes: ["opsz"],
+  display: "swap",
 });
-const sans = Manrope({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
+const sans = localFont({
+  src: "./fonts/manrope-latin-wght-normal.woff2",
+  weight: "200 800",
   variable: "--font-sans",
+  display: "swap",
 });
 
 export const metadata = {
